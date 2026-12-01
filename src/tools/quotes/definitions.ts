@@ -52,6 +52,10 @@ export const toolDefinitions: Tool[] = [
           type: "integer",
           description: "The contact ID the quote should be created for",
         },
+        user_id: {
+          type: "integer",
+          description: "bexio user who owns the quote (required by bexio). Defaults to the current user (get_current_user).",
+        },
         quote_data: {
           type: "object",
           description:

@@ -37,6 +37,13 @@ export type CreateCommentParams = z.infer<typeof CreateCommentParamsSchema>;
 // ===== CONTACT RELATIONS =====
 
 // Get contact relation
+export const ListContactRelationsParamsSchema = z.object({
+  limit: z.number().int().positive().max(2000).default(50),
+  offset: z.number().int().min(0).default(0),
+});
+
+export type ListContactRelationsParams = z.infer<typeof ListContactRelationsParamsSchema>;
+
 export const GetContactRelationParamsSchema = z.object({
   relation_id: z.number().int().positive(),
 });

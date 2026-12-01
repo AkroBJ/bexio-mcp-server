@@ -43,6 +43,12 @@ export const InvoiceCreateSchema = z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format")
       .optional(),
+    // bexio's invoice due-date field is is_valid_to. is_valid_until (the quote
+    // field name) is still accepted and mapped, since earlier versions advertised it.
+    is_valid_to: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format")
+      .optional(),
     is_valid_until: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format")

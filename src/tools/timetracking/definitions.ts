@@ -27,6 +27,10 @@ export const toolDefinitions: Tool[] = [
           description: "Number of results to skip (default: 0)",
           default: 0,
         },
+        order_by: {
+          type: "string",
+          description: "Sort order, e.g. 'id_desc' for newest first, 'date_desc', 'id_asc' (bexio default: id ascending)",
+        },
       },
     },
   },
@@ -130,11 +134,11 @@ export const toolDefinitions: Tool[] = [
                 description: "Field name to search (e.g., user_id, pr_project_id, date)",
               },
               value: {
-                description: "Value to search for",
+                description: "Value to search for (sent to bexio as a string)",
               },
               criteria: {
                 type: "string",
-                description: "Comparison operator (e.g., '=', 'like', '>', '<')",
+                description: "Comparison operator (default '='): =, !=, >, >=, <, <=, like, not_like, in, not_in, is_null, not_null",
               },
             },
             required: ["field", "value"],
@@ -142,6 +146,19 @@ export const toolDefinitions: Tool[] = [
         },
       },
       required: ["search_criteria"],
+    },
+  },
+
+  {
+    name: "get_project_timesheets",
+    description: "Get all timesheet entries booked on one project (searches pr_project_id).",
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_id: { type: "integer", description: "The bexio project ID" },
+      },
+      required: ["project_id"],
     },
   },
 

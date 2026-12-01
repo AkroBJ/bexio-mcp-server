@@ -14,13 +14,13 @@ const POSITION_TYPES = [
     key: "default",
     label: "default (custom)",
     createHint:
-      "custom free-text line item. Fields: text (string), amount (number), unit_price (number), tax_id (integer)",
+      "custom free-text line item. Fields: text (string), amount (number or decimal string), unit_price (number or decimal string), tax_id (integer), account_id (integer, revenue account: look it up with list_accounts/search_accounts, never guess), optional discount_in_percent, unit_id, parent_id (ID of a sub position to nest this line in). Numbers are sent to bexio as 6-decimal strings.",
   },
   {
     key: "item",
     label: "item (article/product)",
     createHint:
-      "article/product reference. Fields: article_id (integer), amount (number), unit_price (number), discount_in_percent (number), tax_id (integer)",
+      "article/product reference. Fields: article_id (integer), amount (number or decimal string), unit_price (number or decimal string), discount_in_percent, tax_id (integer), account_id (integer, look it up, never guess), optional text override and parent_id (to nest in a sub position).",
   },
   {
     key: "text",
@@ -37,7 +37,7 @@ const POSITION_TYPES = [
     key: "discount",
     label: "discount",
     createHint:
-      "discount line. Fields: text (string), is_percentual (boolean), value (number), discount_total (number)",
+      "discount line. Fields: text (string), is_percentual (boolean), value (decimal string: percentage or absolute amount)",
   },
   {
     key: "pagebreak",
@@ -47,9 +47,9 @@ const POSITION_TYPES = [
   },
   {
     key: "sub",
-    label: "sub (nested)",
+    label: "sub (group / Sammelposition)",
     createHint:
-      "nested sub-position group. Fields: text (string, required), show_pos_nr (boolean)",
+      "group header (Sammelposition) that collects child positions. Fields: text (string, required), show_pos_nr (boolean). Takes no price fields: create the child lines with create_default_position / create_item_position and parent_id set to this position's ID.",
   },
 ] as const;
 

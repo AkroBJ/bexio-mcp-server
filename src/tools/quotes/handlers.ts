@@ -47,8 +47,15 @@ export const handlers: Record<string, HandlerFn> = {
   },
 
   create_quote: async (client, args) => {
-    const { contact_id, quote_data } = CreateQuoteParamsSchema.parse(args);
-    const payload = { ...quote_data, contact_id };
+    const { contact_id, user_id, quote_data } = CreateQuoteParamsSchema.parse(args);
+    const payload: Record<string, unknown> = { ...quote_data, contact_id };
+    if (user_id !== undefined) payload.user_id = user_id;
+    // bexio's POST /kb_offer requires user_id (422 without it). Default to the
+    // user the token belongs to, as the bexio UI does.
+    if (payload.user_id === undefined) {
+      const me = (await client.getCurrentUser()) as { id?: unknown } | null;
+      if (typeof me?.id === "number") payload.user_id = me.id;
+    }
     return client.createQuote(payload);
   },
 

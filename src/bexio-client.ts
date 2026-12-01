@@ -18,6 +18,24 @@ import {
   SearchCriteria,
 } from "./types/index.js";
 
+/**
+ * bexio's position fields amount, unit_price and discount_in_percent are decimal
+ * strings with six decimals ("5.000000"); MCP clients send JSON numbers. Convert those
+ * three (finite numbers only) with toFixed(6), so neither a float artefact like
+ * 0.30000000000000004 nor exponent notation (1e-7) reaches bexio. Exported for tests.
+ */
+export function positionNumbersAsStrings(positions: unknown[]): unknown[] {
+  return positions.map((pos) => {
+    if (!pos || typeof pos !== "object" || Array.isArray(pos)) return pos;
+    const out: Record<string, unknown> = { ...(pos as Record<string, unknown>) };
+    for (const key of ["amount", "unit_price", "discount_in_percent"]) {
+      const v = out[key];
+      if (typeof v === "number" && Number.isFinite(v)) out[key] = v.toFixed(6);
+    }
+    return out;
+  });
+}
+
 export class BexioClient {
   /** Same limit as the shared v2.0 instance; direct calls had none and could hang forever. */
   static readonly TIMEOUT_MS = 30000;
@@ -613,7 +631,9 @@ export class BexioClient {
   }
 
   async createOrder(orderData: OrderCreate): Promise<unknown> {
-    return this.makeRequest("POST", "/kb_order", undefined, orderData);
+    const data = orderData as Record<string, unknown>;
+    if (Array.isArray(data.positions)) data.positions = positionNumbersAsStrings(data.positions);
+    return this.makeRequest("POST", "/kb_order", undefined, data);
   }
 
   async searchOrders(searchFilters: Array<{ field: string; operator: string; value: unknown }>, queryParams?: { limit?: number }): Promise<unknown[]> {
@@ -765,6 +785,7 @@ export class BexioClient {
 
   // ===== QUOTES =====
   async createQuote(quoteData: Record<string, unknown>): Promise<unknown> {
+    if (Array.isArray(quoteData.positions)) quoteData.positions = positionNumbersAsStrings(quoteData.positions);
     return this.makeRequest("POST", "/kb_offer", undefined, quoteData);
   }
 
@@ -861,7 +882,15 @@ export class BexioClient {
     if (!invoiceData.is_valid_from) {
       invoiceData.is_valid_from = new Date().toISOString().split("T")[0];
     }
-    return this.makeRequest("POST", "/kb_invoice", undefined, invoiceData);
+    // kb_invoice's due date is is_valid_to; bexio ignores is_valid_until (a kb_offer
+    // field), so the due date was silently dropped.
+    const data = invoiceData as Record<string, unknown>;
+    if (data.is_valid_until !== undefined) {
+      if (data.is_valid_to === undefined) data.is_valid_to = data.is_valid_until;
+      delete data.is_valid_until;
+    }
+    if (Array.isArray(data.positions)) data.positions = positionNumbersAsStrings(data.positions);
+    return this.makeRequest("POST", "/kb_invoice", undefined, data);
   }
 
   async listAllInvoices(chunkSize = 100): Promise<unknown[]> {
@@ -1143,8 +1172,8 @@ export class BexioClient {
   }
 
   // ===== CONTACT RELATIONS =====
-  async listContactRelations(): Promise<unknown[]> {
-    return this.makeRequest("GET", "/contact_relation");
+  async listContactRelations(params: PaginationParams = {}): Promise<unknown[]> {
+    return this.makeRequest("GET", "/contact_relation", params);
   }
 
   async createContactRelation(
@@ -1416,13 +1445,13 @@ export class BexioClient {
     return invoices.filter((inv) => {
       const invoice = inv as {
         kb_item_status_id?: number;
-        is_valid_until?: string;
+        is_valid_to?: string;
       };
       // Status 8 = Sent but not paid, and due date passed
       return (
         invoice.kb_item_status_id === 8 &&
-        invoice.is_valid_until &&
-        invoice.is_valid_until < today
+        invoice.is_valid_to &&
+        invoice.is_valid_to < today
       );
     });
   }
@@ -1440,11 +1469,11 @@ export class BexioClient {
     return invoices.filter((inv) => {
       const invoice = inv as {
         kb_item_status_id?: number;
-        is_valid_until?: string;
+        is_valid_to?: string;
       };
       // Open or sent invoices with due date this week
       const isOpen = invoice.kb_item_status_id === 7 || invoice.kb_item_status_id === 8;
-      const dueDate = invoice.is_valid_until;
+      const dueDate = invoice.is_valid_to;
       return isOpen && dueDate && dueDate >= today && dueDate <= weekEnd;
     });
   }
@@ -1628,7 +1657,7 @@ export class BexioClient {
 
   // ===== TIMESHEETS (PROJ-06) =====
   // Note: Duration format is "HH:MM" (e.g., "02:30" for 2.5 hours)
-  async listTimesheets(params: PaginationParams = {}): Promise<unknown[]> {
+  async listTimesheets(params: PaginationParams & { order_by?: string } = {}): Promise<unknown[]> {
     return this.makeRequest("GET", "/timesheet", params);
   }
 
@@ -1662,6 +1691,11 @@ export class BexioClient {
 
   async searchTimesheets(searchParams: Record<string, unknown>[]): Promise<unknown[]> {
     return this.makeRequest("POST", "/timesheet/search", undefined, searchParams);
+  }
+
+  /** All timesheets booked on one project (search on pr_project_id). */
+  async getProjectTimesheets(projectId: number): Promise<unknown[]> {
+    return this.searchTimesheets([{ field: "pr_project_id", value: String(projectId), criteria: "=" }]);
   }
 
   // ===== TIMESHEET STATUSES (PROJ-07) =====
@@ -2662,11 +2696,11 @@ export class BexioClient {
   }
 
   async createPosition(documentType: string, documentId: number, positionType: string, data: Record<string, unknown>): Promise<unknown> {
-    return this.makeRequest("POST", `/${documentType}/${documentId}/${positionType}`, undefined, data);
+    return this.makeRequest("POST", `/${documentType}/${documentId}/${positionType}`, undefined, positionNumbersAsStrings([data])[0]);
   }
 
   async editPosition(documentType: string, documentId: number, positionType: string, positionId: number, data: Record<string, unknown>): Promise<unknown> {
-    return this.makeRequest("POST", `/${documentType}/${documentId}/${positionType}/${positionId}`, undefined, data);
+    return this.makeRequest("POST", `/${documentType}/${documentId}/${positionType}/${positionId}`, undefined, positionNumbersAsStrings([data])[0]);
   }
 
   async deletePosition(documentType: string, documentId: number, positionType: string, positionId: number): Promise<unknown> {

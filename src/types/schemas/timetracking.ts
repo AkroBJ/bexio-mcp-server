@@ -12,6 +12,7 @@ import { z } from "zod";
 export const ListTimesheetsParamsSchema = z.object({
   limit: z.number().int().positive().default(100),
   offset: z.number().int().min(0).default(0),
+  order_by: z.string().regex(/^[a-z_]+(_asc|_desc)?$/i, "order_by is a field name, optionally with _asc/_desc").optional(),
 });
 
 export type ListTimesheetsParams = z.infer<typeof ListTimesheetsParamsSchema>;
@@ -60,12 +61,19 @@ export type DeleteTimesheetParams = z.infer<typeof DeleteTimesheetParamsSchema>;
 export const SearchTimesheetsParamsSchema = z.object({
   search_criteria: z.array(z.object({
     field: z.string(),
-    value: z.union([z.string(), z.number(), z.boolean()]),
-    criteria: z.string().optional(),
+    // bexio's search compares strings; a JSON number or boolean is not matched.
+    value: z.union([z.string(), z.number(), z.boolean()]).transform((v) => String(v)),
+    criteria: z.string().default("="),
   })).min(1, "At least one search criterion is required"),
 });
 
 export type SearchTimesheetsParams = z.infer<typeof SearchTimesheetsParamsSchema>;
+
+export const GetProjectTimesheetsParamsSchema = z.object({
+  project_id: z.number().int().positive(),
+});
+
+export type GetProjectTimesheetsParams = z.infer<typeof GetProjectTimesheetsParamsSchema>;
 
 // ===== TIMESHEET STATUSES (PROJ-07) =====
 
