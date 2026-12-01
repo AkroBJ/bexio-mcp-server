@@ -32,17 +32,26 @@ interface StoredTokens {
   [key: string]: unknown;
 }
 
-const tokenFile = process.env["BEXIO_OAUTH_TOKEN_FILE"]?.trim();
-const clientId = process.env["BEXIO_OAUTH_CLIENT_ID"]?.trim();
-const clientSecret = process.env["BEXIO_OAUTH_CLIENT_SECRET"]?.trim();
-const tokenUrl = process.env["BEXIO_OAUTH_TOKEN_URL"]?.trim() || DEFAULT_TOKEN_URL;
+// Read lazily, not at module load: index.ts imports this module (via
+// company-manager) BEFORE it has loaded .env, so module-level reads would miss
+// every value that lives only in a .env file.
+function settings() {
+  return {
+    tokenFile: process.env["BEXIO_OAUTH_TOKEN_FILE"]?.trim() || undefined,
+    clientId: process.env["BEXIO_OAUTH_CLIENT_ID"]?.trim() || undefined,
+    clientSecret: process.env["BEXIO_OAUTH_CLIENT_SECRET"]?.trim() || undefined,
+    tokenUrl: process.env["BEXIO_OAUTH_TOKEN_URL"]?.trim() || DEFAULT_TOKEN_URL,
+  };
+}
 
 /** True when every piece needed to refresh is configured. */
 export function refreshConfigured(): boolean {
+  const { tokenFile, clientId, clientSecret } = settings();
   return Boolean(tokenFile && clientId && clientSecret);
 }
 
 function read(): StoredTokens | null {
+  const { tokenFile } = settings();
   if (!tokenFile || !existsSync(tokenFile)) return null;
   try {
     const parsed = JSON.parse(readFileSync(tokenFile, "utf8")) as StoredTokens;
@@ -80,6 +89,7 @@ export function refreshAccessToken(): Promise<string> {
 }
 
 async function exchange(): Promise<string> {
+  const { tokenFile, clientId, clientSecret, tokenUrl } = settings();
   if (!refreshConfigured()) {
     throw new Error(
       "Access token rejected and no refresh is configured. Set BEXIO_OAUTH_TOKEN_FILE, BEXIO_OAUTH_CLIENT_ID and BEXIO_OAUTH_CLIENT_SECRET, or use a Personal Access Token."
@@ -90,6 +100,11 @@ async function exchange(): Promise<string> {
     throw new Error(
       `No refresh_token in ${tokenFile}. Run the authorization flow again, requesting the \`offline_access\` scope.`
     );
+  }
+
+  // The request carries the client secret and refresh token: never send it in clear text.
+  if (!/^https:\/\//i.test(tokenUrl)) {
+    throw new Error(`BEXIO_OAUTH_TOKEN_URL must be an https:// URL (got ${tokenUrl}).`);
   }
 
   const res = await fetch(tokenUrl, {
@@ -129,7 +144,8 @@ async function exchange(): Promise<string> {
   }
 
   try {
-    writeFileSync(tokenFile as string, JSON.stringify(next, null, 2) + "\n");
+    // mode applies when the file is created; chmod covers an existing file.
+    writeFileSync(tokenFile as string, JSON.stringify(next, null, 2) + "\n", { mode: 0o600 });
     chmodSync(tokenFile as string, 0o600);
   } catch (err) {
     // The in-memory token is good, so the call that triggered this will

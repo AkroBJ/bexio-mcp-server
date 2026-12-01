@@ -9,6 +9,13 @@ import { z } from "zod";
 export interface BexioConfig {
   baseUrl: string;
   apiToken: string;
+  /**
+   * True only for the client whose token came from BEXIO_OAUTH_TOKEN_FILE. A 401
+   * on any other client (e.g. a second company's Personal Access Token) must never
+   * be "fixed" by swapping in the OAuth company's token: that would silently point
+   * the client at a different bexio company.
+   */
+  oauthRefresh?: boolean;
 }
 
 // Pagination

@@ -17,6 +17,8 @@ import { storedAccessToken } from "./oauth-refresh.js";
 export interface TokenEntry {
   label: string;
   token: string;
+  /** Token came from BEXIO_OAUTH_TOKEN_FILE and may be refreshed on 401. */
+  oauth?: boolean;
 }
 
 export interface CompanyInfo {
@@ -68,11 +70,12 @@ export function parseCompanyTokens(env: Record<string, string | undefined>): Tok
   // a token pasted into a config file would be stale within the hour. It takes
   // precedence over BEXIO_API_TOKEN, which stays the single-company default
   // for Personal Access Tokens.
-  const single = storedAccessToken() || env["BEXIO_API_TOKEN"]?.trim();
+  const oauthToken = storedAccessToken();
+  const single = oauthToken || env["BEXIO_API_TOKEN"]?.trim();
   if (single) {
     const label = env["BEXIO_DEFAULT_COMPANY"]?.trim() || "default";
     if (!out.some((e) => e.label === label) && !out.some((e) => e.token === single)) {
-      out.push({ label, token: single });
+      out.push(oauthToken ? { label, token: single, oauth: true } : { label, token: single });
     }
   }
   return out;
@@ -93,7 +96,7 @@ export class CompanyManager {
     this.entries.clear();
     this.order = [];
     this.baseUrl = config.baseUrl;
-    for (const { label, token } of config.tokens) {
+    for (const { label, token, oauth } of config.tokens) {
       if (!label || !token) continue;
       if (this.entries.has(label)) {
         logger.warn(`Duplicate Bexio company label "${label}" ignored.`);
@@ -102,7 +105,7 @@ export class CompanyManager {
       this.entries.set(label, {
         label,
         token,
-        client: new BexioClient({ baseUrl: this.baseUrl, apiToken: token }),
+        client: new BexioClient({ baseUrl: this.baseUrl, apiToken: token, oauthRefresh: oauth === true }),
       });
       this.order.push(label);
     }

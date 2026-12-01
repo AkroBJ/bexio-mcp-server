@@ -19,6 +19,10 @@ import {
 } from "./types/index.js";
 
 export class BexioClient {
+  /** Same limit as the shared v2.0 instance; direct calls had none and could hang forever. */
+  static readonly TIMEOUT_MS = 30000;
+  /** Uploads and binary downloads carry whole files, so they get more time. */
+  static readonly TRANSFER_TIMEOUT_MS = 120000;
   private client: AxiosInstance;
   private config: BexioConfig;
   private baseCurrencyId?: Promise<number>;
@@ -32,7 +36,7 @@ export class BexioClient {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      timeout: 30000,
+      timeout: BexioClient.TIMEOUT_MS,
     });
 
     // Response interceptor: refresh an expired OAuth token once, then normalize
@@ -52,7 +56,7 @@ export class BexioClient {
         const original = error?.config;
         if (
           error?.response?.status === 401 &&
-          refreshConfigured() &&
+          this.canRefresh() &&
           original &&
           // Retry a given request once. Without this a token rejected for some
           // reason other than expiry would loop.
@@ -99,6 +103,53 @@ export class BexioClient {
     this.client.defaults.headers["Authorization"] = `Bearer ${token}`;
   }
 
+  /** Only the client holding the OAuth token may refresh (see BexioConfig.oauthRefresh). */
+  private canRefresh(): boolean {
+    return this.config.oauthRefresh === true && refreshConfigured();
+  }
+
+  /**
+   * Run a request that bypasses the shared axios instance (v3.0/v4.0 calls, binary
+   * downloads, multipart uploads) with the same once-only 401 refresh the instance's
+   * interceptor gives v2.0 calls. `send` is called again for the retry, so it must
+   * build a fresh request (a multipart body stream cannot be replayed).
+   */
+  private async withAuthRetry<T>(send: (authorization: string) => Promise<T>): Promise<T> {
+    try {
+      return await send(`Bearer ${this.config.apiToken}`);
+    } catch (error) {
+      if (!(axios.isAxiosError(error) && error.response?.status === 401 && this.canRefresh())) throw error;
+      let token: string;
+      try {
+        token = await refreshAccessToken();
+      } catch (refreshError) {
+        throw McpError.bexioApi((refreshError as Error).message, 401, {
+          url: error.config?.url,
+          method: error.config?.method,
+        });
+      }
+      this.setApiToken(token);
+      return send(`Bearer ${token}`);
+    }
+  }
+
+  /**
+   * Refuse endpoints that could escape the intended resource: "." / ".." path
+   * segments, a query or fragment smuggled into an ID, backslashes, whitespace or
+   * control characters. IDs reach these paths from tool arguments (bill/expense
+   * UUIDs are free strings), so "abc/../../2.0/contact/1" must not re-route a call.
+   */
+  static assertSafeEndpoint(endpoint: string): void {
+    const path = endpoint.replace(/^\/+/, "");
+    const bad =
+      /[?#\\\s\u0000-\u001f\u007f]/.test(path) ||
+      /%2e|%2f|%5c|%3f|%23/i.test(path) ||
+      path.split("/").some((seg) => seg === "." || seg === "..");
+    if (bad) {
+      throw McpError.validation(`Invalid resource path: ${JSON.stringify(endpoint)}`);
+    }
+  }
+
   /**
    * Normalize any failed bexio call into an McpError. Every transport path (the shared
    * v2.0 instance, versioned v3.0/v4.0 calls, multipart upload, binary downloads) goes
@@ -127,6 +178,7 @@ export class BexioClient {
     params?: Record<string, unknown> | PaginationParams,
     data?: unknown
   ): Promise<T> {
+    BexioClient.assertSafeEndpoint(endpoint);
     logger.debug(`${method} ${endpoint}`, { params, hasData: !!data });
     const response: AxiosResponse<T> = await this.client.request({
       method,
@@ -148,20 +200,24 @@ export class BexioClient {
     params?: Record<string, unknown> | PaginationParams,
     data?: unknown
   ): Promise<T> {
+    BexioClient.assertSafeEndpoint(endpoint);
     const url = `https://api.bexio.com/${version}/${endpoint}`;
     logger.debug(`${method} ${url}`, { params, hasData: !!data });
     try {
-      const response: AxiosResponse<T> = await axios.request({
-        method,
-        url,
-        headers: {
-          Authorization: `Bearer ${this.config.apiToken}`,
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        params,
-        data,
-      });
+      const response: AxiosResponse<T> = await this.withAuthRetry((authorization) =>
+        axios.request({
+          method,
+          url,
+          headers: {
+            Authorization: authorization,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          params,
+          data,
+          timeout: BexioClient.TIMEOUT_MS,
+        })
+      );
       return response.data;
     } catch (error) {
       // This call bypasses the shared axios instance's interceptor, so normalize
@@ -2336,10 +2392,13 @@ export class BexioClient {
     // to Accept: application/pdf, even though the response is a PDF.
     const url = `https://api.bexio.com/4.0/payroll/employees/${employeeId}/paystub-pdf-download/${year}/${month}`;
     try {
-      const response = await axios.get(url, {
-        responseType: "arraybuffer",
-        headers: { Authorization: `Bearer ${this.config.apiToken}`, Accept: "application/json" },
-      });
+      const response = await this.withAuthRetry((authorization) =>
+        axios.get(url, {
+          responseType: "arraybuffer",
+          headers: { Authorization: authorization, Accept: "application/json" },
+          timeout: BexioClient.TRANSFER_TIMEOUT_MS,
+        })
+      );
       const base64 = Buffer.from(response.data).toString("base64");
       return {
         content: base64,
@@ -2374,22 +2433,29 @@ export class BexioClient {
   private async postMultipartFile(endpoint: string, name: string, bytes: Buffer, contentType: string): Promise<unknown> {
     // Use form-data for multipart upload (transitive dep of axios). The shared
     // axios instance is bound to the v2.0 baseURL, so hit the v3.0 URL directly.
+    BexioClient.assertSafeEndpoint(endpoint);
     const FormData = (await import("form-data")).default;
-    const formData = new FormData();
-    formData.append("file", bytes, {
-      filename: name,
-      contentType,
-    });
     const url = `https://api.bexio.com/3.0/${endpoint}`;
     try {
-      const response = await axios.post(url, formData, {
-        headers: {
-          ...formData.getHeaders(),
-          Authorization: `Bearer ${this.config.apiToken}`,
-          // Bexio validates Accept strictly on POST /3.0/files and rejects the
-          // axios default ("application/json, text/plain, */*") with HTTP 415.
-          Accept: "application/json",
-        },
+      const response = await this.withAuthRetry((authorization) => {
+        // Built per attempt: a form-data stream is consumed by the first send.
+        const formData = new FormData();
+        formData.append("file", bytes, {
+          filename: name,
+          contentType,
+        });
+        return axios.post(url, formData, {
+          headers: {
+            ...formData.getHeaders(),
+            Authorization: authorization,
+            // Bexio validates Accept strictly on POST /3.0/files and rejects the
+            // axios default ("application/json, text/plain, */*") with HTTP 415.
+            Accept: "application/json",
+          },
+          timeout: BexioClient.TRANSFER_TIMEOUT_MS,
+          maxBodyLength: Infinity,
+          maxContentLength: Infinity,
+        });
       });
       return response.data;
     } catch (error) {
@@ -2400,10 +2466,13 @@ export class BexioClient {
   async downloadFile(fileId: number): Promise<string> {
     const url = `https://api.bexio.com/3.0/files/${fileId}/download`;
     try {
-      const response = await axios.get(url, {
-        responseType: "arraybuffer",
-        headers: { Authorization: `Bearer ${this.config.apiToken}` },
-      });
+      const response = await this.withAuthRetry((authorization) =>
+        axios.get(url, {
+          responseType: "arraybuffer",
+          headers: { Authorization: authorization },
+          timeout: BexioClient.TRANSFER_TIMEOUT_MS,
+        })
+      );
       return Buffer.from(response.data).toString("base64");
     } catch (error) {
       throw BexioClient.toMcpError(error, url, "get");
@@ -2430,10 +2499,13 @@ export class BexioClient {
   async getFilePreview(fileId: number): Promise<{ bytes: Buffer; contentType: string | undefined }> {
     const url = `https://api.bexio.com/3.0/files/${fileId}/preview`;
     try {
-      const response = await axios.get(url, {
-        responseType: "arraybuffer",
-        headers: { Authorization: `Bearer ${this.config.apiToken}`, Accept: "application/json" },
-      });
+      const response = await this.withAuthRetry((authorization) =>
+        axios.get(url, {
+          responseType: "arraybuffer",
+          headers: { Authorization: authorization, Accept: "application/json" },
+          timeout: BexioClient.TRANSFER_TIMEOUT_MS,
+        })
+      );
       const type = response.headers["content-type"];
       return { bytes: Buffer.from(response.data), contentType: typeof type === "string" ? type : undefined };
     } catch (error) {
