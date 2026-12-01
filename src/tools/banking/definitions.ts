@@ -257,7 +257,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "get_iban_payment",
-    description: "Get details of an IBAN payment by ID",
+    description: "Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Get details of an IBAN payment by ID",
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: "object",
@@ -277,7 +277,7 @@ export const toolDefinitions: Tool[] = [
   {
     name: "update_iban_payment",
     description:
-      "Update a pending IBAN payment. Only pending payments can be modified. Note: this cannot attach the payment to a supplier bill — Bexio returns 403. To pay a bill, create the payment via `create_outgoing_payment` with a `bill_id`.",
+      "Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Update a pending IBAN payment. Only pending payments can be modified. Note: this cannot attach the payment to a supplier bill — Bexio returns 403. To pay a bill, create the payment via `create_outgoing_payment` with a `bill_id`.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -378,7 +378,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "get_qr_payment",
-    description: "Get details of a QR payment by ID",
+    description: "Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Get details of a QR payment by ID",
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: "object",
@@ -397,7 +397,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "update_qr_payment",
-    description: "Update a pending QR payment. Only pending payments can be modified.",
+    description: "Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Update a pending QR payment. Only pending payments can be modified.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",

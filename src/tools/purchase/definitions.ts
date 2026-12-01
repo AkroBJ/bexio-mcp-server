@@ -22,6 +22,10 @@ export const toolDefinitions: Tool[] = [
           type: "integer",
           description: "Number of bills to skip (default: 0)",
         },
+        page: {
+          type: "integer",
+          description: "Page number (1-based). bexio's v4.0 lists paginate by page; offset is converted to the page containing it",
+        },
       },
     },
   },
@@ -145,7 +149,7 @@ export const toolDefinitions: Tool[] = [
         criteria: {
           type: "array",
           description:
-            "Filters, each { field, value }. bexio v4.0 filters bills by query parameter, so field is a bills list filter (e.g. status, vendor_ref, supplier_id, bill_date_start, bill_date_end, due_date_start, due_date_end, currency_code, title) and the match is bexio's (no operators).",
+            "Filters, each { field, value }, sent as bexio v4.0 query parameters (no operators). Fields: search_term (min. 3 chars), status (DRAFTS | TODO | PAID | OVERDUE), bill_date_start, bill_date_end, due_date_start, due_date_end (YYYY-MM-DD), vendor_ref, vendor, title, document_no, supplier_id, currency_code, pending_amount_min/max, gross_min/max, net_min/max, sort (field name), order (asc | desc).",
           items: {
             type: "object",
             properties: {
@@ -162,6 +166,10 @@ export const toolDefinitions: Tool[] = [
         offset: {
           type: "integer",
           description: "Number of results to skip",
+        },
+        page: {
+          type: "integer",
+          description: "Page number (1-based). bexio's v4.0 lists paginate by page; offset is converted to the page containing it",
         },
       },
       required: ["criteria"],
@@ -243,6 +251,10 @@ export const toolDefinitions: Tool[] = [
         offset: {
           type: "integer",
           description: "Number of expenses to skip (default: 0)",
+        },
+        page: {
+          type: "integer",
+          description: "Page number (1-based). bexio's v4.0 lists paginate by page; offset is converted to the page containing it",
         },
       },
     },

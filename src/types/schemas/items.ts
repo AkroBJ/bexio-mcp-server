@@ -73,7 +73,16 @@ export type SearchItemsParams = z.infer<typeof SearchItemsParamsSchema>;
 export const ListTaxesParamsSchema = z.object({
   limit: z.number().int().positive().default(50),
   offset: z.number().int().min(0).default(0),
+  scope: z.enum(["active", "inactive"]).optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD").optional(),
+  types: z.enum(["sales_tax", "pre_tax"]).optional(),
 });
+
+export const DeleteTaxParamsSchema = z.object({
+  tax_id: z.number().int().positive(),
+});
+
+export type DeleteTaxParams = z.infer<typeof DeleteTaxParamsSchema>;
 
 export type ListTaxesParams = z.infer<typeof ListTaxesParamsSchema>;
 

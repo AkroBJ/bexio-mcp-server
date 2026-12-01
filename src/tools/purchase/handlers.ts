@@ -44,8 +44,8 @@ export type HandlerFn = (
 export const handlers: Record<string, HandlerFn> = {
   // ===== BILLS (v4.0, UUID IDs) =====
   list_bills: async (client, args) => {
-    const { limit, offset } = ListBillsParamsSchema.parse(args);
-    return client.listBills({ limit, offset });
+    const { limit, offset, page } = ListBillsParamsSchema.parse(args);
+    return client.listBills({ limit, offset, page });
   },
 
   get_bill: async (client, args) => {
@@ -112,8 +112,8 @@ export const handlers: Record<string, HandlerFn> = {
   },
 
   search_bills: async (client, args) => {
-    const { criteria, limit, offset } = SearchBillsParamsSchema.parse(args);
-    return client.searchBills(criteria, { limit, offset });
+    const { criteria, limit, offset, page } = SearchBillsParamsSchema.parse(args);
+    return client.searchBills(criteria, { limit, offset, page });
   },
 
   issue_bill: async (client, args) => {
@@ -143,8 +143,8 @@ export const handlers: Record<string, HandlerFn> = {
 
   // ===== EXPENSES (v4.0 API at /4.0/expenses, UUID IDs — verified working) =====
   list_expenses: async (client, args) => {
-    const { limit, offset } = ListExpensesParamsSchema.parse(args);
-    return client.listExpenses({ limit, offset });
+    const { limit, offset, page } = ListExpensesParamsSchema.parse(args);
+    return client.listExpenses({ limit, offset, page });
   },
 
   get_expense: async (client, args) => {

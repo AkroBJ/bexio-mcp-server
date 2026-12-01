@@ -22,7 +22,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "update_company_profile",
-    description: "Update company profile settings",
+    description: "Update company profile settings. Note: not part of bexio's published API reference (docs.bexio.com lists only reading this resource); bexio may reject the call (404/405).",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -85,7 +85,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "create_payment_type",
-    description: "Create a new payment type for invoices and payments",
+    description: "Create a new payment type for invoices and payments. Note: not part of bexio's published API reference (docs.bexio.com lists only reading this resource); bexio may reject the call (404/405).",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",

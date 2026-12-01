@@ -87,7 +87,21 @@ export const toolDefinitions: Tool[] = [
           description: "Number of taxes to skip (default: 0)",
           default: 0,
         },
+        scope: { type: "string", enum: ["active", "inactive"], description: "Only active or only inactive taxes" },
+        date: { type: "string", description: "Only taxes valid on this date (YYYY-MM-DD)" },
+        types: { type: "string", enum: ["sales_tax", "pre_tax"], description: "Sales tax (Umsatzsteuer) or input tax (Vorsteuer)" },
       },
+    },
+  },
+  {
+    name: "delete_tax",
+    description:
+      "Permanently delete a tax (v3.0). bexio refuses (409) taxes that are used or referenced anywhere, and taxes with digit 000. Cannot be undone.",
+    annotations: { destructiveHint: true },
+    inputSchema: {
+      type: "object",
+      properties: { tax_id: { type: "integer", description: "The ID of the tax" } },
+      required: ["tax_id"],
     },
   },
   {

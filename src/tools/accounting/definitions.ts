@@ -47,7 +47,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "create_account",
-    description: "Create a new account in the chart of accounts",
+    description: "Create a new account in the chart of accounts. Note: not part of bexio's published API reference (docs.bexio.com lists only reading this resource); bexio may reject the call (404/405).",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",

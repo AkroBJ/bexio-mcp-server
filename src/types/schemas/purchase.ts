@@ -9,8 +9,9 @@ import { z } from "zod";
 
 // List bills
 export const ListBillsParamsSchema = z.object({
-  limit: z.number().int().positive().default(50),
+  limit: z.number().int().positive().max(500).default(50),
   offset: z.number().int().min(0).default(0),
+  page: z.number().int().positive().optional(),
 });
 
 export type ListBillsParams = z.infer<typeof ListBillsParamsSchema>;
@@ -47,8 +48,9 @@ export type DeleteBillParams = z.infer<typeof DeleteBillParamsSchema>;
 // Search bills
 export const SearchBillsParamsSchema = z.object({
   criteria: z.array(z.record(z.string(), z.unknown())),
-  limit: z.number().int().positive().optional(),
+  limit: z.number().int().positive().max(500).optional(),
   offset: z.number().int().min(0).optional(),
+  page: z.number().int().positive().optional(),
 });
 
 export type SearchBillsParams = z.infer<typeof SearchBillsParamsSchema>;
@@ -92,8 +94,9 @@ export type MarkBillAsPaidParams = z.infer<typeof MarkBillAsPaidParamsSchema>;
 
 // List expenses
 export const ListExpensesParamsSchema = z.object({
-  limit: z.number().int().positive().default(50),
+  limit: z.number().int().positive().max(500).default(50),
   offset: z.number().int().min(0).default(0),
+  page: z.number().int().positive().optional(),
 });
 
 export type ListExpensesParams = z.infer<typeof ListExpensesParamsSchema>;

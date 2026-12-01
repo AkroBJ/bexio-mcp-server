@@ -36,6 +36,97 @@ export function positionNumbersAsStrings(positions: unknown[]): unknown[] {
   });
 }
 
+/**
+ * bexio's v4.0 purchase lists (bills, expenses, outgoing payments) paginate with
+ * `page` (1-based) and `limit` (max 500), not `offset`: an offset was silently
+ * ignored, so only the first page was ever reachable. An explicit page wins;
+ * otherwise offset is converted to the page that contains it.
+ */
+export function v4Paging(params: { limit?: number; offset?: number; page?: number } = {}): Record<string, number> {
+  const limit = Math.min(Math.max(1, Math.floor(params.limit ?? 100)), 500);
+  const page = params.page ?? Math.floor((params.offset ?? 0) / limit) + 1;
+  return { limit, page };
+}
+
+/**
+ * Client-side version of bexio's search operators, for resources whose search
+ * endpoint bexio does not offer. Exported for tests.
+ */
+export function matchesCriterion(row: unknown, field: string, operator: string, value: unknown): boolean {
+  const actual = (row as Record<string, unknown> | null)?.[field];
+  const op = operator.trim().toLowerCase();
+  const str = (v: unknown) => (v === null || v === undefined ? "" : String(v)).toLowerCase();
+  const num = (v: unknown) => Number(v);
+  const list = Array.isArray(value) ? value.map(str) : str(value).split(",").map((v) => v.trim());
+  const likeRe = () =>
+    new RegExp("^" + str(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*") + "$", "s");
+  const like = () => (str(value).includes("%") ? likeRe().test(str(actual)) : str(actual).includes(str(value)));
+  switch (op) {
+    case "=":
+    case "equal":
+      return str(actual) === str(value);
+    case "!=":
+    case "not_equal":
+      return str(actual) !== str(value);
+    case "like":
+      return like();
+    case "not_like":
+      return !like();
+    case ">":
+    case "greater_than":
+      return num(actual) > num(value) || (isNaN(num(actual)) && str(actual) > str(value));
+    case ">=":
+    case "greater_equal":
+      return num(actual) >= num(value) || (isNaN(num(actual)) && str(actual) >= str(value));
+    case "<":
+    case "less_than":
+      return num(actual) < num(value) || (isNaN(num(actual)) && str(actual) < str(value));
+    case "<=":
+    case "less_equal":
+      return num(actual) <= num(value) || (isNaN(num(actual)) && str(actual) <= str(value));
+    case "in":
+      return list.includes(str(actual));
+    case "not_in":
+      return !list.includes(str(actual));
+    case "is_null":
+      return actual === null || actual === undefined;
+    case "not_null":
+      return actual !== null && actual !== undefined;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Bring a search body into bexio's format: [{ field, value, criteria }].
+ *
+ * Several tools built { field, operator: "LIKE" | "=" , value: "%x%" }. bexio has no
+ * `operator` key: it ignored it and fell back to its default criteria "like", so an
+ * exact search such as contact_id = 5 also matched 15, 25, 50, ... (documents of
+ * other customers). Here `operator` becomes `criteria` (lower case, as documented),
+ * the SQL-style % around a like value is dropped (bexio's like is already a partial
+ * match), and in / not_in get the array bexio requires. Exported for tests.
+ */
+export function normalizeSearchCriteria(body: unknown): unknown {
+  if (!Array.isArray(body)) return body;
+  return body.map((entry) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry) || !("field" in entry)) return entry;
+    const { operator, ...rest } = entry as Record<string, unknown>;
+    const out: Record<string, unknown> = { ...rest };
+    const raw = out.criteria ?? operator;
+    if (typeof raw === "string" && raw.trim()) out.criteria = raw.trim().toLowerCase();
+    const criteria = out.criteria;
+    if ((criteria === "like" || criteria === "not_like") && typeof out.value === "string") {
+      const stripped = out.value.replace(/^%+|%+$/g, "");
+      if (stripped) out.value = stripped;
+    }
+    if ((criteria === "in" || criteria === "not_in") && typeof out.value === "string") {
+      out.value = out.value.split(",").map((v) => v.trim()).filter(Boolean);
+    }
+    return out;
+  });
+}
+
 export class BexioClient {
   /** Same limit as the shared v2.0 instance; direct calls had none and could hang forever. */
   static readonly TIMEOUT_MS = 30000;
@@ -169,6 +260,39 @@ export class BexioClient {
   }
 
   /**
+   * Read every page of a v2.0 list (limit/offset), up to maxRows. Used where bexio's
+   * published API has no single-record GET or no search for a resource.
+   */
+  private async listAllV2(path: string, maxRows = 20000): Promise<unknown[]> {
+    const pageSize = 2000;
+    const out: unknown[] = [];
+    for (let offset = 0; offset < maxRows; offset += pageSize) {
+      const rows = await this.makeRequest<unknown[]>("GET", path, { limit: pageSize, offset });
+      if (!Array.isArray(rows)) break;
+      out.push(...rows);
+      if (rows.length < pageSize) break;
+    }
+    return out;
+  }
+
+  /**
+   * GET {path}/{id}. bexio's API reference documents no single-record GET for some
+   * reference resources (language, payment_type, client_service, communication_kind,
+   * pr_project_type, pr_project_state, accounts) - only the list. If bexio answers
+   * 404/405, take the record from the list instead (null when it is not there).
+   */
+  private async getByIdWithListFallback(path: string, id: number): Promise<unknown> {
+    try {
+      return await this.makeRequest("GET", `${path}/${id}`);
+    } catch (err) {
+      const status = (err as { statusCode?: number })?.statusCode;
+      if (status !== 404 && status !== 405) throw err;
+      const rows = await this.listAllV2(path);
+      return rows.find((r) => (r as { id?: unknown })?.id === id) ?? null;
+    }
+  }
+
+  /**
    * Normalize any failed bexio call into an McpError. Every transport path (the shared
    * v2.0 instance, versioned v3.0/v4.0 calls, multipart upload, binary downloads) goes
    * through here, so bexio's `errors` details and the status-based recovery hints reach
@@ -197,6 +321,7 @@ export class BexioClient {
     data?: unknown
   ): Promise<T> {
     BexioClient.assertSafeEndpoint(endpoint);
+    if (method === "POST" && /\/search$/.test(endpoint)) data = normalizeSearchCriteria(data);
     logger.debug(`${method} ${endpoint}`, { params, hasData: !!data });
     const response: AxiosResponse<T> = await this.client.request({
       method,
@@ -219,6 +344,7 @@ export class BexioClient {
     data?: unknown
   ): Promise<T> {
     BexioClient.assertSafeEndpoint(endpoint);
+    if (method === "POST" && /\/search$/.test(endpoint)) data = normalizeSearchCriteria(data);
     const url = `https://api.bexio.com/${version}/${endpoint}`;
     logger.debug(`${method} ${url}`, { params, hasData: !!data });
     try {
@@ -371,7 +497,7 @@ export class BexioClient {
   }
 
   async getLanguage(languageId: number): Promise<unknown> {
-    return this.makeRequest("GET", `/language/${languageId}`);
+    return this.getByIdWithListFallback("/language", languageId);
   }
 
   /** Search languages by name (bexio search, criteria "like"). */
@@ -467,7 +593,7 @@ export class BexioClient {
   }
 
   async getPaymentType(paymentTypeId: number): Promise<unknown> {
-    return this.makeRequest("GET", `/payment_type/${paymentTypeId}`);
+    return this.getByIdWithListFallback("/payment_type", paymentTypeId);
   }
 
   /** Search payment types by name (bexio search, criteria "like"). */
@@ -997,8 +1123,12 @@ export class BexioClient {
   }
 
   // ===== TAXES (3.0 API) =====
-  async listTaxes(params: PaginationParams = {}): Promise<unknown[]> {
+  async listTaxes(params: PaginationParams & { scope?: string; date?: string; types?: string } = {}): Promise<unknown[]> {
     return this.makeVersionedRequest("3.0", "GET", "taxes", params);
+  }
+
+  async deleteTax(taxId: number): Promise<unknown> {
+    return this.makeVersionedRequest("3.0", "DELETE", `taxes/${taxId}`);
   }
 
   async getTax(taxId: number): Promise<unknown> {
@@ -1053,7 +1183,17 @@ export class BexioClient {
     searchFilters: Array<{ field: string; operator: string; value: unknown }>,
     queryParams?: { limit?: number }
   ): Promise<unknown[]> {
-    return this.makeRequest("POST", "/kb_delivery/search", queryParams, searchFilters);
+    // bexio's API reference has no POST /kb_delivery/search (only list, get, issue).
+    // Try it; on 404/405 filter the full list here with the same operators.
+    try {
+      return await this.makeRequest("POST", "/kb_delivery/search", queryParams, searchFilters);
+    } catch (err) {
+      const status = (err as { statusCode?: number })?.statusCode;
+      if (status !== 404 && status !== 405) throw err;
+      const rows = await this.listAllV2("/kb_delivery");
+      const hits = rows.filter((row) => searchFilters.every((f) => matchesCriterion(row, f.field, f.operator, f.value)));
+      return queryParams?.limit ? hits.slice(0, queryParams.limit) : hits;
+    }
   }
 
   // ===== PAYMENTS =====
@@ -1597,7 +1737,7 @@ export class BexioClient {
   }
 
   async getProjectType(typeId: number): Promise<unknown> {
-    return this.makeRequest("GET", `/pr_project_type/${typeId}`);
+    return this.getByIdWithListFallback("/pr_project_type", typeId);
   }
 
   // ===== PROJECT STATUSES =====
@@ -1606,7 +1746,7 @@ export class BexioClient {
   }
 
   async getProjectStatus(statusId: number): Promise<unknown> {
-    return this.makeRequest("GET", `/pr_project_state/${statusId}`);
+    return this.getByIdWithListFallback("/pr_project_state", statusId);
   }
 
   // ===== MILESTONES (PROJ-04, v3.0 API under /projects; v2.0 /pr_project/.../milestone retired) =====
@@ -1706,7 +1846,7 @@ export class BexioClient {
   }
 
   async getBusinessActivity(activityId: number): Promise<unknown> {
-    return this.makeRequest("GET", `/client_service/${activityId}`);
+    return this.getByIdWithListFallback("/client_service", activityId);
   }
 
   /** Search business activities by name (bexio search, criteria "like"). */
@@ -1731,7 +1871,7 @@ export class BexioClient {
   }
 
   async getCommunicationType(typeId: number): Promise<unknown> {
-    return this.makeRequest("GET", `/communication_kind/${typeId}`);
+    return this.getByIdWithListFallback("/communication_kind", typeId);
   }
 
   // ===== ACCOUNTS (Chart of Accounts - ACCT-01) =====
@@ -1740,7 +1880,7 @@ export class BexioClient {
   }
 
   async getAccount(accountId: number): Promise<unknown> {
-    return this.makeRequest("GET", `/accounts/${accountId}`);
+    return this.getByIdWithListFallback("/accounts", accountId);
   }
 
   async createAccount(data: {
@@ -2206,8 +2346,8 @@ export class BexioClient {
   }
 
   // ===== BILLS (Creditor Invoices - PURCH-01, v4.0 API) =====
-  async listBills(params: PaginationParams = {}): Promise<unknown[]> {
-    return this.makeVersionedRequest("4.0", "GET", "purchase/bills", params);
+  async listBills(params: PaginationParams & { page?: number } = {}): Promise<unknown[]> {
+    return this.makeVersionedRequest("4.0", "GET", "purchase/bills", v4Paging(params));
   }
 
   async getBill(billId: string): Promise<unknown> {
@@ -2226,9 +2366,9 @@ export class BexioClient {
     return this.makeVersionedRequest("4.0", "DELETE", `purchase/bills/${billId}`);
   }
 
-  async searchBills(searchParams: Record<string, unknown>[], queryParams?: { limit?: number; offset?: number }): Promise<unknown[]> {
+  async searchBills(searchParams: Record<string, unknown>[], queryParams?: { limit?: number; offset?: number; page?: number }): Promise<unknown[]> {
     // Bexio v4.0 bills API does not support POST /search — use GET with query params.
-    const params: Record<string, unknown> = { ...queryParams };
+    const params: Record<string, unknown> = { ...v4Paging(queryParams) };
     for (const criterion of searchParams) {
       if (criterion.field && criterion.value !== undefined) {
         params[criterion.field as string] = criterion.value;
@@ -2271,8 +2411,8 @@ export class BexioClient {
   }
 
   // ===== EXPENSES (PURCH-02, v4.0 API) =====
-  async listExpenses(params: PaginationParams = {}): Promise<unknown[]> {
-    return this.makeVersionedRequest("4.0", "GET", "expenses", params);
+  async listExpenses(params: PaginationParams & { page?: number } = {}): Promise<unknown[]> {
+    return this.makeVersionedRequest("4.0", "GET", "expenses", v4Paging(params));
   }
 
   async getExpense(expenseId: string): Promise<unknown> {
@@ -2328,8 +2468,12 @@ export class BexioClient {
   }
 
   // ===== OUTGOING PAYMENTS (PURCH-04, v4.0 API, flat endpoint) =====
-  async listOutgoingPayments(params: PaginationParams & { bill_id?: string } = {}): Promise<unknown[]> {
-    return this.makeVersionedRequest("4.0", "GET", "purchase/outgoing-payments", params);
+  async listOutgoingPayments(params: PaginationParams & { bill_id?: string; page?: number } = {}): Promise<unknown[]> {
+    const { bill_id, ...paging } = params;
+    return this.makeVersionedRequest("4.0", "GET", "purchase/outgoing-payments", {
+      ...(bill_id ? { bill_id } : {}),
+      ...v4Paging(paging),
+    });
   }
 
   async getOutgoingPayment(paymentId: string): Promise<unknown> {

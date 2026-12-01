@@ -13,6 +13,7 @@ import {
   DeleteItemParamsSchema,
   SearchItemsParamsSchema,
   ListTaxesParamsSchema,
+  DeleteTaxParamsSchema,
   GetTaxParamsSchema,
 } from "../../types/index.js";
 
@@ -44,6 +45,11 @@ export const handlers: Record<string, HandlerFn> = {
   list_taxes: async (client, args) => {
     const params = ListTaxesParamsSchema.parse(args);
     return client.listTaxes(params);
+  },
+
+  delete_tax: async (client, args) => {
+    const { tax_id } = DeleteTaxParamsSchema.parse(args);
+    return client.deleteTax(tax_id);
   },
 
   get_tax: async (client, args) => {
