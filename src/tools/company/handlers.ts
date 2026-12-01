@@ -6,11 +6,9 @@
 import { BexioClient } from "../../bexio-client.js";
 import {
   GetCompanyProfileParamsSchema,
-  UpdateCompanyProfileParamsSchema,
   ListPermissionsParamsSchema,
   ListPaymentTypesParamsSchema,
   GetPaymentTypeParamsSchema,
-  CreatePaymentTypeParamsSchema,
   SearchPaymentTypesParamsSchema,
 } from "../../types/index.js";
 
@@ -25,10 +23,6 @@ export const handlers: Record<string, HandlerFn> = {
     return client.getCompanyProfile(profile_id);
   },
 
-  update_company_profile: async (client, args) => {
-    const { profile_data } = UpdateCompanyProfileParamsSchema.parse(args);
-    return client.updateCompanyProfile(profile_data);
-  },
 
   list_permissions: async (client, args) => {
     ListPermissionsParamsSchema.parse(args);
@@ -45,10 +39,6 @@ export const handlers: Record<string, HandlerFn> = {
     return client.getPaymentType(payment_type_id);
   },
 
-  create_payment_type: async (client, args) => {
-    const { name } = CreatePaymentTypeParamsSchema.parse(args);
-    return client.createPaymentType({ name });
-  },
 
   search_payment_types: async (client, args) => {
     const { query, limit } = SearchPaymentTypesParamsSchema.parse(args);

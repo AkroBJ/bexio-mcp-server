@@ -542,10 +542,6 @@ export class BexioClient {
       : this.makeRequest("GET", `/company_profile/${profileId}`);
   }
 
-  async updateCompanyProfile(data: Record<string, unknown>): Promise<unknown> {
-    return this.makeRequest("POST", "/company_profile", undefined, data);
-  }
-
   /**
    * The mandate's base currency id. Used as the default currency for manual entries:
    * bexio rejects a posting line without one, and currency ids are global (1 = CHF,
@@ -602,10 +598,6 @@ export class BexioClient {
   async searchPaymentTypes(query: string, limit = 100): Promise<unknown[]> {
     const criteria: SearchCriteria[] = [{ field: "name", value: query, criteria: "like" }];
     return this.makeRequest("POST", "/payment_type/search", { limit }, criteria);
-  }
-
-  async createPaymentType(data: { name: string }): Promise<unknown> {
-    return this.makeRequest("POST", "/payment_type", undefined, data);
   }
 
   // ===== BANK ACCOUNTS (v3.0 banking API; v2.0 /bank_account returns 404) =====
@@ -1146,15 +1138,27 @@ export class BexioClient {
     return this.makeRequest("GET", `/article/${itemId}`);
   }
 
+  /**
+   * Articles carry tax_id in responses but bexio rejects it on write ("Unexpected extra
+   * form field named tax_id", verified live 2026-12-01); the writable fields are
+   * tax_income_id (sales) and tax_expense_id (purchase). tax_id is mapped to
+   * tax_income_id unless that is set.
+   */
+  private static articleWriteBody(itemData: Record<string, unknown>): Record<string, unknown> {
+    const { tax_id, ...rest } = itemData;
+    if (tax_id !== undefined && rest.tax_income_id === undefined) rest.tax_income_id = tax_id;
+    return rest;
+  }
+
   async createItem(itemData: Record<string, unknown>): Promise<unknown> {
-    return this.makeRequest("POST", "/article", undefined, itemData);
+    return this.makeRequest("POST", "/article", undefined, BexioClient.articleWriteBody(itemData));
   }
 
   async editItem(
     itemId: number,
     itemData: Record<string, unknown>
   ): Promise<unknown> {
-    return this.makeRequest("POST", `/article/${itemId}`, undefined, itemData);
+    return this.makeRequest("POST", `/article/${itemId}`, undefined, BexioClient.articleWriteBody(itemData));
   }
 
   async deleteItem(itemId: number): Promise<unknown> {
@@ -1761,7 +1765,9 @@ export class BexioClient {
   }
 
   async updateMilestone(projectId: number, milestoneId: number, data: Record<string, unknown>): Promise<unknown> {
-    return this.makeVersionedRequest("3.0", "POST", `projects/${projectId}/milestones/${milestoneId}`, undefined, data);
+    // bexio's reference documents POST here, but the live API answers POST with 404;
+    // PATCH (and PUT) work. Verified 2026-12-01.
+    return this.makeVersionedRequest("3.0", "PATCH", `projects/${projectId}/milestones/${milestoneId}`, undefined, data);
   }
 
   async createMilestone(projectId: number, data: { name: string; end_date?: string }): Promise<unknown> {
@@ -1811,8 +1817,9 @@ export class BexioClient {
     user_id: number;
     client_service_id: number;
     tracking: {
-      date: string; // DD.MM.YYYY format
-      duration: string; // HH:MM format
+      type: "duration";
+      date: string; // YYYY-MM-DD
+      duration: string; // HH:MM
     };
     pr_project_id?: number;
     pr_package_id?: number;
@@ -1883,16 +1890,6 @@ export class BexioClient {
 
   async getAccount(accountId: number): Promise<unknown> {
     return this.getByIdWithListFallback("/accounts", accountId);
-  }
-
-  async createAccount(data: {
-    account_no: number;
-    name: string;
-    account_group_id: number;
-    is_active?: boolean;
-    tax_id?: number;
-  }): Promise<unknown> {
-    return this.makeRequest("POST", "/accounts", undefined, data);
   }
 
   async searchAccounts(searchParams: Record<string, unknown>[]): Promise<unknown[]> {

@@ -276,14 +276,29 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "create_expense",
-    description: "Create a new expense record",
+    description:
+      "Create an expense (bexio v4.0, created as DRAFT; book it with book_expense). For booking bexio also needs bank_account_id and booking_account_id.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
       properties: {
         expense_data: {
           type: "object",
-          description: "Expense data including title, amount, date, etc.",
+          description: "Expense fields. Unlisted bexio fields are passed through.",
+          properties: {
+            paid_on: { type: "string", description: "Payment date YYYY-MM-DD" },
+            amount: { type: "number", description: "Gross amount" },
+            currency_code: { type: "string", description: "e.g. CHF" },
+            title: { type: "string" },
+            supplier_id: { type: "integer", description: "Supplier contact ID" },
+            bank_account_id: { type: "integer", description: "Paid from (list_bank_accounts)" },
+            booking_account_id: { type: "integer", description: "Expense account (list_accounts)" },
+            tax_id: { type: "integer", description: "Input tax (list_taxes, type pre_tax_*)" },
+            exchange_rate: { type: "number", description: "Required for foreign currency" },
+            base_currency_amount: { type: "number", description: "Required for foreign currency" },
+            attachment_ids: { type: "array", items: { type: "string" }, description: "File UUIDs from upload_file; default []" },
+          },
+          required: ["paid_on", "amount", "currency_code"],
         },
       },
       required: ["expense_data"],

@@ -13,12 +13,6 @@ export const GetCompanyProfileParamsSchema = z.object({
 
 export type GetCompanyProfileParams = z.infer<typeof GetCompanyProfileParamsSchema>;
 
-export const UpdateCompanyProfileParamsSchema = z.object({
-  profile_data: z.record(z.string(), z.unknown()),
-});
-
-export type UpdateCompanyProfileParams = z.infer<typeof UpdateCompanyProfileParamsSchema>;
-
 // ===== PERMISSIONS (REFDATA-10) =====
 
 export const ListPermissionsParamsSchema = z.object({});
@@ -39,12 +33,6 @@ export const GetPaymentTypeParamsSchema = z.object({
 });
 
 export type GetPaymentTypeParams = z.infer<typeof GetPaymentTypeParamsSchema>;
-
-export const CreatePaymentTypeParamsSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-});
-
-export type CreatePaymentTypeParams = z.infer<typeof CreatePaymentTypeParamsSchema>;
 
 export const SearchPaymentTypesParamsSchema = z.object({
   query: z.string().min(1, "Query is required"),

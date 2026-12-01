@@ -25,16 +25,6 @@ export const GetAccountParamsSchema = z.object({
 
 export type GetAccountParams = z.infer<typeof GetAccountParamsSchema>;
 
-export const CreateAccountParamsSchema = z.object({
-  account_no: z.number().int().positive({ message: "Account number is required and must be positive" }),
-  name: z.string().min(1, "Account name is required"),
-  account_group_id: z.number().int().positive({ message: "Account group ID is required" }),
-  is_active: z.boolean().default(true),
-  tax_id: z.number().int().positive().optional(),
-});
-
-export type CreateAccountParams = z.infer<typeof CreateAccountParamsSchema>;
-
 export const SearchAccountsParamsSchema = z.object({
   search_criteria: z.array(
     z.object({

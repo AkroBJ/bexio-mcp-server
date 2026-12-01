@@ -4,6 +4,7 @@
  */
 
 import { z } from "zod";
+import { Decimal } from "./document-position.js";
 
 // Item creation payload
 export const ItemCreateSchema = z
@@ -13,12 +14,15 @@ export const ItemCreateSchema = z
     description: z.string().optional(),
     internal_pos: z.string().optional(),
     unit_id: z.number().int().positive().optional(),
-    purchase_price: z.number().optional(),
-    sale_price: z.number().optional(),
+    purchase_price: Decimal.optional(),
+    sale_price: Decimal.optional(),
     article_type_id: z.number().int().positive().optional(),
     tax_income_id: z.number().int().positive().optional(),
+    tax_expense_id: z.number().int().positive().optional(),
+    // read-only on bexio's side; accepted as an alias for tax_income_id
     tax_id: z.number().int().positive().optional(),
     account_id: z.number().int().positive().optional(),
+    expense_account_id: z.number().int().positive().optional(),
   })
   .passthrough();
 

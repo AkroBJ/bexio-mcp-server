@@ -3,7 +3,7 @@
 Base: upstream `PromptPartner/bexio-mcp-server` `master` @ `0d67ebd` (v2.6.2).
 Every step below is its own commit. Test evidence: `docs/AB-TEST-REPORT.md`.
 
-**Tools:** 315 -> 350 (38 added, 3 removed). **Tests:** 132 -> 587.
+**Tools:** 315 -> 347 (38 added, 6 removed). **Tests:** 132 -> 589.
 **npm audit:** 29 findings (5 critical, 18 high) -> 1 low (dev-only).
 
 ---
@@ -155,6 +155,14 @@ default, `--write` for edit scopes). App "AI MCP APP" created on developer.bexio
 `docs/LIVE-TEST-REPORT.md`. Two more bugs found and fixed: `search_items` (field `name_1`
 does not exist on articles) and `get_employee` (required `date` missing). Live scripts in
 `src/scripts/live/`.
+
+## Step 13: Live write test in TestFirmaMPC
+
+Separate token for the test company; `live-write.mts` refuses to write unless the company
+profile name matches. 63/63 steps pass, nothing left behind. Fixed on the way:
+`create_timesheet`, `update_milestone` (PATCH), `create_expense` (attachment_ids, supplier
+address), `create_item`/`edit_item` (`tax_id`); removed `create_account`,
+`update_company_profile`, `create_payment_type` (bexio: 501). Tools: 350 -> 347.
 
 ---
 

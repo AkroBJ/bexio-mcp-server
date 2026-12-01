@@ -41,6 +41,24 @@ export type HandlerFn = (
   args: unknown
 ) => Promise<unknown>;
 
+/** Expense/bill address block (lastname_company, type, ...) built from a contact. */
+async function supplierAddress(client: BexioClient, contactId: number): Promise<Record<string, unknown>> {
+  const c = (await client.getContact(contactId)) as Record<string, unknown> | null;
+  if (!c) throw McpError.notFound("Supplier contact", contactId);
+  const company = c.contact_type_id === 1;
+  const street = [c.street_name, c.house_number].filter(Boolean).join(" ") || (c.address as string | undefined);
+  const out: Record<string, unknown> = {
+    lastname_company: String(company ? c.name_1 : [c.name_1].filter(Boolean).join(" ")).slice(0, 80),
+    type: company ? "COMPANY" : "PRIVATE",
+    main_contact_id: contactId,
+  };
+  if (!company && c.name_2) out.firstname_suffix = String(c.name_2).slice(0, 80);
+  if (street) out.address_line = String(street).slice(0, 255);
+  if (c.postcode) out.postcode = String(c.postcode);
+  if (c.city) out.city = String(c.city);
+  return out;
+}
+
 export const handlers: Record<string, HandlerFn> = {
   // ===== BILLS (v4.0, UUID IDs) =====
   list_bills: async (client, args) => {
@@ -158,7 +176,15 @@ export const handlers: Record<string, HandlerFn> = {
 
   create_expense: async (client, args) => {
     const { expense_data } = CreateExpenseParamsSchema.parse(args);
-    return client.createExpense(expense_data);
+    // bexio rejects a missing attachment_ids ("attachmentIds must not be null",
+    // verified live); an empty list is accepted.
+    const data: Record<string, unknown> = { attachment_ids: [], ...expense_data };
+    // With a supplier_id, booking fails without an address ("address cannot be null
+    // when supplier_id is not null", verified live). Fill it from the supplier.
+    if (data.supplier_id && !data.address) {
+      data.address = await supplierAddress(client, Number(data.supplier_id));
+    }
+    return client.createExpense(data);
   },
 
   update_expense: async (client, args) => {

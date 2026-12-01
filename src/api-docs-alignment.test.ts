@@ -168,3 +168,24 @@ describe("found in the live read-only run against bexio", () => {
     expect(get.params).toEqual({ date: "2026-11-30" });
   });
 });
+
+describe("found in the live write test (TestFirmaMPC)", () => {
+  it("create_timesheet sends tracking { type: duration, ISO date }", async () => {
+    const { handlers: tt } = await import("./tools/timetracking/handlers.js");
+    const { client, calls } = fake({ v2: () => ({ id: 1 }) });
+    await tt.create_timesheet(client, { user_id: 1, client_service_id: 2, date: "2026-12-01", duration: "01:30" });
+    expect(calls[0]!.data).toMatchObject({ tracking: { type: "duration", date: "2026-12-01", duration: "01:30" } });
+  });
+
+  it("create_expense defaults attachment_ids to []", async () => {
+    const { client, calls } = fake({ v3: () => ({ id: "x" }) });
+    await purchase.create_expense(client, { expense_data: { paid_on: "2026-12-01", amount: 10, currency_code: "CHF" } });
+    expect(calls[0]!.data).toMatchObject({ attachment_ids: [] });
+  });
+
+  it("tools bexio answers with 501 are gone", async () => {
+    const { getAllToolDefinitions } = await import("./tools/index.js");
+    const names = getAllToolDefinitions().map((d: { name: string }) => d.name);
+    for (const gone of ["create_account", "update_company_profile", "create_payment_type"]) expect(names).not.toContain(gone);
+  });
+});

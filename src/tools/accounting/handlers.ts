@@ -13,7 +13,6 @@ import {
   // Accounts
   ListAccountsParamsSchema,
   GetAccountParamsSchema,
-  CreateAccountParamsSchema,
   SearchAccountsParamsSchema,
   // Account Groups
   ListAccountGroupsParamsSchema,
@@ -76,10 +75,6 @@ export const handlers: Record<string, HandlerFn> = {
     return account;
   },
 
-  create_account: async (client, args) => {
-    const params = CreateAccountParamsSchema.parse(args);
-    return client.createAccount(params);
-  },
 
   search_accounts: async (client, args) => {
     const { search_criteria } = SearchAccountsParamsSchema.parse(args);

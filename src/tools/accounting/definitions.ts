@@ -46,38 +46,6 @@ export const toolDefinitions: Tool[] = [
     },
   },
   {
-    name: "create_account",
-    description: "Create a new account in the chart of accounts. Note: not part of bexio's published API reference (docs.bexio.com lists only reading this resource); bexio may reject the call (404/405).",
-    annotations: { destructiveHint: false },
-    inputSchema: {
-      type: "object",
-      properties: {
-        account_no: {
-          type: "integer",
-          description: "The account number (must be unique and positive)",
-        },
-        name: {
-          type: "string",
-          description: "The name of the account",
-        },
-        account_group_id: {
-          type: "integer",
-          description: "The ID of the account group this account belongs to",
-        },
-        is_active: {
-          type: "boolean",
-          description: "Whether the account is active (default: true)",
-          default: true,
-        },
-        tax_id: {
-          type: "integer",
-          description: "Optional tax ID to associate with this account",
-        },
-      },
-      required: ["account_no", "name", "account_group_id"],
-    },
-  },
-  {
     name: "search_accounts",
     description: "Search accounts by criteria. Use field/value/criteria pattern for flexible searching.",
     annotations: { readOnlyHint: true },

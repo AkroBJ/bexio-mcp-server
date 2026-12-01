@@ -48,10 +48,10 @@ describe("edits fill bexio's required fields from the current record", () => {
     expect(calls[1].data).toEqual({ user_id: 1, client_service_id: 2, allowable_bill: true, text: "neu" });
   });
 
-  it("update_milestone keeps the name and posts to the v3.0 milestone", async () => {
+  it("update_milestone keeps the name and PATCHes the v3.0 milestone (documented POST answers 404 live)", async () => {
     const { client, calls } = recordingClient({ id: 6, name: "Rohbau", end_date: "2026-06-30" });
     await projects.update_milestone(client, { project_id: 2, milestone_id: 6, milestone_data: { end_date: "2026-07-31" } });
-    expect(calls[1]).toMatchObject({ method: "POST", endpoint: "/3.0/projects/2/milestones/6" });
+    expect(calls[1]).toMatchObject({ method: "PATCH", endpoint: "/3.0/projects/2/milestones/6" });
     expect(calls[1].data).toEqual({ name: "Rohbau", end_date: "2026-07-31" });
   });
 });

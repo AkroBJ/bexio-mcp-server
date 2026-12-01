@@ -1,4 +1,4 @@
-# Live test against the bexio API (read-only)
+# Live tests against the bexio API
 
 - Date: 2026-12-01, company "Akrodyn GmbH" (production), user with superadmin rights
 - Access: OAuth app **"AI MCP APP"** (developer.bexio.com), token from
@@ -67,9 +67,47 @@ bexio answered all of them directly, so the 404/405 fallbacks added in B never t
 `/client_service/{id}`, `/communication_kind/{id}`, `/pr_project_type/{id}`,
 `/pr_project_state/{id}`, `/accounts/{id}` and `POST /kb_delivery/search`.
 
-## 4. Not tested live
+## 4. Write test in the test company "TestFirmaMPC"
 
-Every write tool (create/update/delete/issue/book/...), on purpose: the test company is the
-production company. That includes `update_bill` on a BOOKED bill (#30). Recommended before a
-release: a bexio test company, `node scripts/oauth-login.mjs --write`, and the
-`src/scripts/verify-*.mjs` scripts.
+- Separate OAuth token (`src/.bexio-oauth-test.json`, `oauth-login.mjs --write`), checked by
+  reading the company profile **before** the first write: `src/scripts/live/live-write.mts`
+  aborts unless the profile name equals `EXPECT_COMPANY`.
+- 63 steps through the real tool handlers: contacts (company, person, additional address,
+  relation, bulk), groups, units, items, invoice with custom/text/free/credit lines,
+  positions (create/edit/list/delete, subtotal, page break), PDF, issue, invoice payment,
+  quote, order, note, task, project, milestone, work package, timesheet, file
+  upload/update/download/search, bills (create, document number check, update DRAFT, book,
+  **update BOOKED (#30)**, outgoing payment, revert, duplicate, EUR bill), expenses (create,
+  book, revert, duplicate), manual entry with receipt (attach, list, usage, detach).
+  Everything is tagged `ZZZ-TEST` and deleted again (LIFO), also when a step fails.
+
+| | A (upstream) | B (fork, final) |
+|---|---|---|
+| steps run | 41 (the other 22 use tools A does not have) | 63 |
+| ok | 27 | 63 |
+| records left behind | 2 (a BOOKED bill A cannot revert, its receipt; removed with B) | 0 |
+
+Bugs found by the write test, fixed in B:
+
+| Tool | Live behaviour | Fix |
+|---|---|---|
+| `create_timesheet` | always 422 "tracking: date, duration required" | `tracking.type = "duration"`, ISO date (was DD.MM.YYYY without type) |
+| `update_milestone` (PR #36) | 404: bexio's reference says POST, the API takes only PATCH/PUT | PATCH |
+| `create_expense` | 400 "attachmentIds must not be null" | `attachment_ids` defaults to `[]` |
+| `book_expense` | 400 "address cannot be null when supplier_id is not null" | `create_expense` fills the address from the supplier |
+| `create_item` / `edit_item` | 422 "Unexpected extra form field tax_id" | `tax_id` mapped to `tax_income_id`; `tax_expense_id`, `expense_account_id` documented |
+| `create_account`, `update_company_profile`, `create_payment_type` | 501 "Not implemented yet" | removed (cannot work) |
+| `update_bill` on a BOOKED bill (A) | reports success, changes nothing | B: revert, update, re-book (#30), verified |
+
+Left in TestFirmaMPC on purpose: invoice RE-00001 (issued and cancelled in the first run;
+bexio cannot delete a cancelled invoice) and the `ZZZ-TEST ... Beratung` business
+activities (bexio has no delete endpoint; the script now reuses one).
+
+## 5. Not tested live
+
+- Writes in the production company (Akrodyn GmbH): none, by design.
+- Tools that send to customers or move money: `send_invoice`, `send_quote`, sending
+  reminders, v4 bank payments (`create_banking_payment`), payroll writes; stock (no stock
+  module in the test company).
+- `list_*_positions` answer 403 with the read-only token (production company) but work with
+  the write token (test company): bexio apparently requires the `*_edit` scope to list positions.

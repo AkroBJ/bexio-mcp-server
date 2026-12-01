@@ -53,17 +53,15 @@ export const handlers: Record<string, HandlerFn> = {
 
   create_timesheet: async (client, args) => {
     const params = CreateTimesheetParamsSchema.parse(args);
-    // Convert date from YYYY-MM-DD to DD.MM.YYYY format required by Bexio
-    let formattedDate = params.date;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(params.date)) {
-      const [y, m, d] = params.date.split("-");
-      formattedDate = `${d}.${m}.${y}`;
-    }
+    // bexio's tracking object needs type "duration" and the ISO date (YYYY-MM-DD).
+    // The old payload (no type, date converted to DD.MM.YYYY) was answered with 422
+    // "tracking: date, duration required" (verified live 2026-12-01).
     return client.createTimesheet({
       user_id: params.user_id,
       client_service_id: params.client_service_id,
       tracking: {
-        date: formattedDate,
+        type: "duration",
+        date: params.date,
         duration: params.duration,
       },
       pr_project_id: params.pr_project_id,

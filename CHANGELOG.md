@@ -17,7 +17,9 @@ test evidence: `docs/AB-TEST-REPORT.md`.
   `BEXIO_HTTP_ALLOW_UNAUTHENTICATED=true`.
 - **HTTP mode sends no CORS headers** unless `BEXIO_HTTP_CORS_ORIGINS` lists the origins.
 - Removed `create_contact_sector`, `create_language`, `list_payroll_documents`: bexio has no
-  such endpoints, so they could only fail.
+  such endpoints, so they could only fail. Also removed `create_account`,
+  `update_company_profile`, `create_payment_type`: bexio answers 501 "Not implemented yet"
+  (verified live).
 - Debug logging is off unless `BEXIO_LOG_LEVEL=debug`.
 
 ### Security
@@ -44,6 +46,11 @@ test evidence: `docs/AB-TEST-REPORT.md`.
   Now `intern_name` (default) or `intern_code`. Found in the live test.
 - `get_employee` omitted bexio's required `date` parameter: every call failed with 400. Now
   optional `date`, default today. Found in the live test.
+- Found in the live write test (test company): `create_timesheet` always failed (422: missing
+  `tracking.type`, wrong date format); `update_milestone` used POST (404; bexio takes only
+  PATCH/PUT despite its reference); `create_expense` needs `attachment_ids` (now `[]`) and,
+  with a supplier, an address for booking (now filled from the supplier); `create_item` /
+  `edit_item` sent `tax_id`, which bexio rejects (now `tax_income_id`).
 - v4.0 bills, expenses and outgoing payments ignored `offset` (bexio pages with `page`):
   only the first page was reachable.
 - `update_bill` on a BOOKED bill: reverted to DRAFT, updated and re-booked (#30).

@@ -2,7 +2,7 @@
   "name": "@promptpartner/bexio-mcp-server",
   "version": "2.6.2",
   "mcpName": "io.github.PromptPartner/bexio-mcp-server",
-  "description": "Complete Swiss accounting integration for Bexio via MCP. Works with Claude Desktop, n8n, and any MCP client. 350 tools for invoices, contacts, projects, time tracking, account balances and more.",
+  "description": "Complete Swiss accounting integration for Bexio via MCP. Works with Claude Desktop, n8n, and any MCP client. 347 tools for invoices, contacts, projects, time tracking, account balances and more.",
   "main": "dist/index.js",
   "type": "module",
   "bin": {

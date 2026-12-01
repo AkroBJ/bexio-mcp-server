@@ -20,21 +20,6 @@ export const toolDefinitions: Tool[] = [
       },
     },
   },
-  {
-    name: "update_company_profile",
-    description: "Update company profile settings. Note: not part of bexio's published API reference (docs.bexio.com lists only reading this resource); bexio may reject the call (404/405).",
-    annotations: { destructiveHint: false },
-    inputSchema: {
-      type: "object",
-      properties: {
-        profile_data: {
-          type: "object",
-          description: "Profile fields to update",
-        },
-      },
-      required: ["profile_data"],
-    },
-  },
 
   // ===== PERMISSIONS (REFDATA-10) =====
   {
@@ -81,21 +66,6 @@ export const toolDefinitions: Tool[] = [
         },
       },
       required: ["payment_type_id"],
-    },
-  },
-  {
-    name: "create_payment_type",
-    description: "Create a new payment type for invoices and payments. Note: not part of bexio's published API reference (docs.bexio.com lists only reading this resource); bexio may reject the call (404/405).",
-    annotations: { destructiveHint: false },
-    inputSchema: {
-      type: "object",
-      properties: {
-        name: {
-          type: "string",
-          description: "The name of the payment type (e.g., 'Bank Transfer', 'Cash', 'Credit Card')",
-        },
-      },
-      required: ["name"],
     },
   },
   {
