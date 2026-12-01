@@ -60,9 +60,10 @@ const READ = [
 const WRITE = [
   "contact_edit", "kb_invoice_edit", "kb_offer_edit", "kb_order_edit", "kb_delivery_edit",
   "kb_article_order_edit", "kb_bill_edit", "kb_expense_edit", "kb_credit_voucher_edit", "article_edit",
-  "project_edit", "monitoring_edit", "note_edit", "task_edit", "bank_account_edit", "bank_payment_edit",
+  "project_edit", "monitoring_edit", "note_edit", "task_edit", "bank_payment_edit",
   "payroll_employee_edit", "payroll_absence_edit", "stock_edit", "lead_edit",
-  "bill_banking_payment_edit",
+  // Not grantable to apps (bexio answers invalid_scope): bank_account_edit,
+  // bill_banking_payment_edit.
 ];
 const scopes = process.argv.includes("--write") ? [...READ, ...WRITE] : READ;
 
