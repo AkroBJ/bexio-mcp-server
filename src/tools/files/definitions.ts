@@ -45,7 +45,7 @@ export const toolDefinitions: Tool[] = [
   {
     name: "upload_file",
     description:
-      "Upload a file to Bexio and get its id/uuid (e.g. for create_bill/update_bill attachment_ids). Provide EITHER file_path (preferred: the server reads the file itself, so a PDF never passes through the conversation as base64) OR content_base64 + name + content_type. file_path works for any local path in stdio mode; in HTTP mode only inside the BEXIO_FILE_DIR directory, and not at all if that is unset.",
+      "Upload a file to Bexio and get its id/uuid (e.g. for create_bill/update_bill attachment_ids). Provide EITHER file_path (preferred: the server reads the file itself, so a PDF never passes through the conversation as base64) OR content_base64 + name + content_type. file_path works for any local path in stdio mode; in HTTP mode only inside the BEXIO_FILE_DIR directory, and not at all if that is unset. bexio accepts files up to 12 MB; in HTTP mode the request body (base64 = size x 4/3) is limited to BEXIO_HTTP_BODY_LIMIT, default 25 MiB.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",

@@ -40,6 +40,10 @@ export async function createHttpServer(
 
   const app: FastifyInstance = Fastify({
     logger: false, // We use our own logger
+    // #32: Fastify's default 1 MiB rejected every upload_file over ~768 KB (base64
+    // adds a third). 25 MiB fits bexio's 12 MB file limit; BEXIO_HTTP_BODY_LIMIT
+    // (bytes) overrides it.
+    bodyLimit: resolveBodyLimit(),
   });
 
   // Register CORS for browser/n8n access
@@ -297,4 +301,10 @@ async function handleJsonRpcRequest(
       error: { code: -32603, message: errorMessage },
     };
   }
+}
+
+/** Request body limit for HTTP mode (#32): BEXIO_HTTP_BODY_LIMIT bytes, default 25 MiB. */
+export function resolveBodyLimit(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number(env["BEXIO_HTTP_BODY_LIMIT"]);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 25 * 1024 * 1024;
 }

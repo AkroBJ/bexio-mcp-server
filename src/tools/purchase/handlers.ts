@@ -76,6 +76,33 @@ export const handlers: Record<string, HandlerFn> = {
       current as Record<string, unknown>,
       (bill_data ?? {}) as Record<string, unknown>
     );
+    // #30: bexio accepts PUT only on DRAFT bills. For a BOOKED bill: revert to DRAFT,
+    // update, and ALWAYS try to re-book, so a failed update never silently leaves the
+    // bill un-booked. Other statuses (PAID, ...) are passed through and bexio's error
+    // explains why.
+    if ((current as { status?: unknown }).status === "BOOKED") {
+      await client.revertBill(bill_id);
+      let updateError: unknown;
+      try {
+        await client.updateBill(bill_id, merged);
+      } catch (err) {
+        updateError = err;
+      }
+      try {
+        await client.issueBill(bill_id);
+      } catch (rebookError) {
+        const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
+        throw McpError.bexioApi(
+          `Bill ${bill_id} was reverted to DRAFT for the update but could not be booked again: ${why(rebookError)}` +
+            (updateError ? ` (the update itself also failed: ${why(updateError)})` : "") +
+            ". Fix the cause and run issue_bill.",
+          (rebookError as { statusCode?: number })?.statusCode
+        );
+      }
+      if (updateError) throw updateError;
+      const updated = await client.getBill(bill_id);
+      return updated && typeof updated === "object" ? { ...(updated as object), rebooked: true } : updated;
+    }
     return client.updateBill(bill_id, merged);
   },
 
