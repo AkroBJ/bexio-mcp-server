@@ -1,0 +1,164 @@
+# Fork changes (AkroBJ/bexio-mcp-server)
+
+Base: upstream `PromptPartner/bexio-mcp-server` `master` @ `0d67ebd` (v2.6.2).
+Every step below is its own commit. Test evidence: `docs/AB-TEST-REPORT.md`.
+
+**Tools:** 315 -> 350 (38 added, 3 removed). **Tests:** 132 -> 587.
+**npm audit:** 29 findings (5 critical, 18 high) -> 1 low (dev-only).
+
+---
+
+## Step 1: Upstream pull requests (merge commits, original authors kept)
+
+Every open PR was read in full before merging (they come from third parties). None
+contained anything suspicious; the only network target they add is bexio's official
+OAuth token endpoint (`auth.bexio.com`).
+
+| PR | Commit | Content | Decision |
+|---|---|---|---|
+| #31 | `0d7f15a` | `create_note` no longer sends `is_public` (bexio 422); new `revert_bill_to_draft` | merged |
+| #33 | `239caf1` | Contact sectors (`/contact_branch`), task priorities/statuses (`/todo_priority`, `/todo_status`), document settings (`/kb_item_setting`) always returned 404; `create_task` priority/status ignored | merged |
+| #34 | `53ac2ff` | Receipts on manual entries (attach/list/get/detach), next ref number, `search_files`, `get_file_usage`, `get_file_preview` | merged (CHANGELOG conflict resolved) |
+| #35 | `464dc7a` | `book_expense`, `revert_expense_to_draft`, `duplicate_expense`, `duplicate_bill`, document-number checks, v4.0 bank payments (6 tools), payslip PDF 415 fix | merged (conflicts with #31 resolved by keeping both) |
+| #36 | `7d8d82f` | Business year/VAT period by id, calendar years (create/search), searches for countries/languages/units/payment types/business activities/communication types/invoice reminders, edit country/unit/timesheet/milestone, company profile by id | merged |
+| #37 | `2882c13` | `BEXIO_READ_ONLY`, `BEXIO_ALLOW_TOOLS`, `BEXIO_DENY_TOOLS`, OAuth refresh on 401 | merged, then fixed (step 2) |
+| #24 (closed, unmerged) | `c48a6af` | see step 4 | small fixes ported; the gateway/Docker rewrite was **not** taken (separate architecture, 2,000+ lines, closed upstream) |
+| #23 (closed) | | older copy of #24 | not taken |
+| #3, #4, #5 (closed) | | already shipped upstream in v2.3.0 | nothing to do |
+
+Issues: #30 and #32 fixed (step 3). #15 (cryptographic receipt gating) was declined
+upstream; #37's allow/deny lists cover the same need, so it was not taken. All other
+issues (#1-#20) were already closed and fixed upstream.
+
+## Step 2: Follow-ups to PR #37 (`7f3ee91`)
+
+- **Wrong company after a 401:** any client hitting a 401 took the OAuth token. With
+  `BEXIO_API_TOKENS` plus a token file, a second company's expired PAT was silently
+  replaced by the OAuth company's token, so later calls went to the wrong company.
+  Refresh now only applies to the client whose token came from the token file.
+- Refresh covered only v2.0 calls. v3/v4 (accounting, bills, expenses, files, payroll),
+  uploads and downloads failed with 401 after one hour. Now shared `withAuthRetry()`.
+- OAuth settings were read at import, before `.env` was loaded, so a `.env`-only setup
+  never refreshed. Read lazily now.
+- Token file created with mode 0600; token URL must be https.
+- Direct v3/v4/binary requests had no timeout (could hang forever): 30 s / 120 s.
+- Resource paths built from tool arguments are validated (no `..`, `?`, `#`, encoded
+  separators, control characters). Bill/expense UUIDs are free strings.
+
+## Step 3: Upstream issues #30, #32 (`7e6b67f`)
+
+- #30.1 `create_bill` advertises `vendor_ref`, `exchange_rate`, `base_currency_amount`,
+  `attachment_ids` (foreign-currency bills failed with 500, receipts were never attached).
+- #30.2 `update_bill` on a BOOKED bill: revert to DRAFT, update, always re-book; a failed
+  re-book is reported as "left in DRAFT". Response carries `rebooked: true`.
+- #32 HTTP body limit 1 MiB -> 25 MiB (`BEXIO_HTTP_BODY_LIMIT`); uploads over ~768 KB
+  were rejected with 413.
+
+## Step 4: Fixes ported from closed PR #24 (`c48a6af`)
+
+- Overdue invoices / invoices due this week: always empty (`is_valid_until` instead of
+  bexio's `is_valid_to`).
+- `create_invoice`: a due date given as `is_valid_until` was dropped; mapped to `is_valid_to`.
+- Position amounts/prices sent as bexio's 6-decimal strings.
+- `create_quote`: `user_id` (required by bexio) defaults to the current user.
+- New `get_project_timesheets`; `list_timesheets` `order_by`; `search_timesheets` sends
+  string values with `=` as default.
+- `list_contact_relations` pagination.
+- `list_contacts`: company/person description was swapped.
+- Position tool hints (account_id, parent_id, sub positions as group headers).
+
+## Step 5: Security review (`2f4006f`)
+
+Backdoor check: no backdoor found. Runtime code contacts only `api.bexio.com` and
+`auth.bexio.com`; no `eval`/`child_process` outside dev scripts; every lockfile package
+resolves to registry.npmjs.org; the dev scripts that touch a live account read the local
+`.env` and never print the token. The only install script in production dependencies
+(`@modelcontextprotocol/ext-apps`) references a file it does not ship and falls back to an
+`echo`.
+
+Findings fixed:
+
+| Severity | Finding | Fix |
+|---|---|---|
+| High | HTTP mode ignored `BEXIO_READ_ONLY` / `BEXIO_DENY_TOOLS` (registry served every handler) | registry resolves through `getHandler()` |
+| High | HTTP default bind `0.0.0.0` without authentication | default `127.0.0.1`; non-loopback without token refuses to start (opt-out env) |
+| Medium | CORS reflected every origin: any website in the user's browser could call a token-less server | CORS off unless `BEXIO_HTTP_CORS_ORIGINS` |
+| Medium | DNS rebinding against token-less loopback servers | `Host` header check |
+| Medium | Unlimited JSON-RPC batches | max 50 |
+| Medium | Temp files: predictable name in shared temp dir, world-readable | private `mkdtemp` dir, 0600, exclusive create |
+| Low | Debug logs always on, containing request parameters (customer names) | `BEXIO_LOG_LEVEL=debug` |
+
+Residual by design: in stdio mode `download_file` / `get_file_preview` may write to any
+path the local client names (set `BEXIO_FILE_DIR` to confine it).
+
+## Step 6: Dependencies (`87232be`)
+
+fastify 4 -> 5.12.8, @fastify/cors 9 -> 11, zod 3.25 -> 4.6.7 (43 `z.record` call sites
+adapted), @modelcontextprotocol/sdk -> 1.32.2, axios -> 1.21, vitest 2 -> 5, vite 6 -> 7,
+esbuild 0.28. Node >= 20 (engines, MCPB target, manifest). A new SDK end-to-end test
+proves arguments still reach the handlers after the zod upgrade.
+
+## Step 7: Contract bugs from the all-tools harness (`90fe433`)
+
+New `tool-contract.test.ts` calls every tool with arguments built from its advertised
+schema. Fixed:
+
+- `create_invoice` / `create_order` advertised an empty object: they now document
+  bexio's fields (title, contact, VAT mode, dates, positions ...).
+- Inline positions required text + amount + unit_price > 0 on every line: text,
+  subtotal and article lines, free items, credit lines and decimal strings were
+  rejected. One lenient `DocumentPositionSchema` for invoices and orders.
+- `user_id` defaults to the current user for invoices and orders too.
+- `create_subtotal_position` / `create_pagebreak_position` required `position_data`.
+- `search_bills` criteria were untyped.
+- Removed 3 tools that could only fail: `create_contact_sector`, `create_language`,
+  `list_payroll_documents`.
+
+## Step 8: Alignment with docs.bexio.com (`6a37e5a`)
+
+Compared every request with bexio's OpenAPI spec (310 public operations). All
+documented operations are reachable except the deprecated `paystub-pdf` (replaced by
+`paystub-pdf-download`) and `POST /contact/_bulk_create` (the per-contact loop is kept
+deliberately, for per-contact results).
+
+- **Searches used `operator` instead of `criteria`.** bexio ignored the key and used
+  `like`, so `contact_id = 5` also returned 15, 25, 50, ... All POST `/search` bodies are
+  normalised centrally.
+- **v4.0 bills/expenses/outgoing payments page by `page`;** the sent `offset` was ignored,
+  so only page 1 was reachable.
+- `search_bills` documents bexio's real filter parameters.
+- GET-by-id for language, payment type, business activity, communication type, project
+  type/status and account, and the delivery search, are not in bexio's reference: on
+  404/405 the list is used instead.
+- Added `delete_tax`, `list_taxes` filters (`scope`, `date`, `types`).
+- Marked `update_company_profile`, `create_payment_type`, `create_account` (not in the
+  reference) and the v3.0 IBAN/QR payment tools (removed from the reference).
+
+## Step 9: A/B test (`080a24c`)
+
+`docs/AB-TEST-REPORT.md`. Also: `page: 0` on v4 lists is read as page 1.
+
+## Step 10: Documentation (this commit)
+
+CHANGELOG `[Unreleased]`, tool counts, this file.
+
+---
+
+## New environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `BEXIO_READ_ONLY` / `BEXIO_ALLOW_TOOLS` / `BEXIO_DENY_TOOLS` | off | tool filters (#37) |
+| `BEXIO_OAUTH_TOKEN_FILE` / `_CLIENT_ID` / `_CLIENT_SECRET` / `_TOKEN_URL` | - | OAuth refresh (#37) |
+| `BEXIO_HTTP_ALLOW_UNAUTHENTICATED` | off | allow HTTP on non-loopback without token |
+| `BEXIO_HTTP_CORS_ORIGINS` | none | browser origins allowed |
+| `BEXIO_HTTP_BODY_LIMIT` | 26214400 | HTTP request body limit (bytes) |
+| `BEXIO_LOG_LEVEL` | info | `debug` logs request parameters |
+
+## Before a release
+
+- Version is still 2.6.2. Given the breaking changes (Node 20, HTTP defaults, removed
+  tools) a major bump (3.0.0) is appropriate: `package.json`, `manifest.json`,
+  `server.json` and `src/version.ts` must move together (`version.test.ts` checks it).
+- Run the `src/scripts/verify-*.mjs` scripts against a bexio test company, especially for
+  the new 404/405 fallbacks and the booked-bill update.

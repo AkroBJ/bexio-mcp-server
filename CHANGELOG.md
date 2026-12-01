@@ -7,6 +7,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Fork integration and audit (AkroBJ). Full list with reasons: `docs/FORK-CHANGES.md`;
+test evidence: `docs/AB-TEST-REPORT.md`.
+
+### BREAKING
+- **Node.js >= 20** (fastify 5; Node 18 is end-of-life). Manifest `compatibility.runtimes` set.
+- **HTTP mode binds to `127.0.0.1` by default** (was `0.0.0.0`). On any other interface the
+  server refuses to start without `BEXIO_HTTP_TOKEN`, unless
+  `BEXIO_HTTP_ALLOW_UNAUTHENTICATED=true`.
+- **HTTP mode sends no CORS headers** unless `BEXIO_HTTP_CORS_ORIGINS` lists the origins.
+- Removed `create_contact_sector`, `create_language`, `list_payroll_documents`: bexio has no
+  such endpoints, so they could only fail.
+- Debug logging is off unless `BEXIO_LOG_LEVEL=debug`.
+
+### Security
+- HTTP mode ignored `BEXIO_READ_ONLY` / `BEXIO_DENY_TOOLS`: the handler registry served every
+  tool. Now filtered like stdio.
+- OAuth refresh (#37) could swap the OAuth company's token into another company's client on
+  any 401 (multi-company); it is now scoped to the token-file client. It also covers v3/v4,
+  upload and download calls, reads its settings after `.env` is loaded, requires an https
+  token URL and creates the token file with mode 0600.
+- Token-less loopback servers reject foreign `Host` headers (DNS rebinding); JSON-RPC batches
+  are limited to 50; request paths built from tool arguments are validated.
+- Download/preview temp files go to a private `mkdtemp` directory with mode 0600 (were
+  world-readable with a predictable name in the shared temp dir).
+- Direct v3/v4/binary requests had no timeout (30 s / 120 s now).
+- Dependencies: npm audit 29 findings (5 critical) -> 1 low dev-only (fastify 5, zod 4,
+  MCP SDK 1.32, axios 1.21, vitest 5, vite 7).
+
+### Fixed
+- Searches sent `operator` instead of bexio's `criteria`, so bexio fell back to `like`:
+  exact searches such as `contact_id = 5` also returned contacts 15, 25, 50, ...
+- v4.0 bills, expenses and outgoing payments ignored `offset` (bexio pages with `page`):
+  only the first page was reachable.
+- `update_bill` on a BOOKED bill: reverted to DRAFT, updated and re-booked (#30).
+- `create_bill` documents `vendor_ref`, `exchange_rate`, `base_currency_amount`,
+  `attachment_ids` (#30).
+- HTTP `bodyLimit` 1 MiB rejected uploads over ~768 KB; now 25 MiB, `BEXIO_HTTP_BODY_LIMIT` (#32).
+- `create_invoice` / `create_order` advertised an empty object; they now document bexio's
+  fields. Inline positions accept text/subtotal/article lines, price 0, negative values and
+  decimal strings. `user_id` defaults to the current user (also `create_quote`).
+- Overdue invoices / due this week were always empty (`is_valid_until` vs `is_valid_to`);
+  `create_invoice` dropped a due date given as `is_valid_until`.
+- `create_subtotal_position` / `create_pagebreak_position` required `position_data`.
+- `search_bills` advertised untyped criteria.
+- `create_note` sent `is_public` (422) (#31).
+- Single-record GETs and the delivery search that are missing from bexio's reference fall
+  back to the list on 404/405.
+- `list_contacts` described contact types the wrong way round.
+
+### Added
+- `revert_bill_to_draft` (#31), `get_project_timesheets`, `delete_tax`, `list_taxes` filters,
+  `list_timesheets` `order_by`, `list_contact_relations` pagination, `page` on v4 lists.
+- `BEXIO_READ_ONLY`, `BEXIO_ALLOW_TOOLS`, `BEXIO_DENY_TOOLS` and OAuth token refresh
+  (`BEXIO_OAUTH_*`) from #37.
+
+
 ### Fixed — four reference tools always returned 404
 `list_contact_sectors` and `search_contact_sectors` called `/contact_sector`,
 `list_task_priorities` and `list_task_statuses` called `/task_priority` and `/task_status`,
