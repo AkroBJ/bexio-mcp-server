@@ -693,7 +693,9 @@ export class BexioClient {
 
   /** Cancel a payment; bexio allows it only in status downloaded, transferred or error. */
   async cancelBankingPayment(paymentId: string): Promise<unknown> {
-    return this.makeVersionedRequest("4.0", "POST", `banking/payments/${paymentId}/cancel`);
+    // bexio answers an empty POST with 400 "Request body is empty" (verified live,
+    // although its reference defines no body); an empty JSON object is accepted.
+    return this.makeVersionedRequest("4.0", "POST", `banking/payments/${paymentId}/cancel`, undefined, {});
   }
 
   async deleteBankingPayment(paymentId: string): Promise<unknown> {

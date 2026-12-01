@@ -175,7 +175,7 @@ export const toolDefinitions: Tool[] = [
   {
     name: "create_iban_payment",
     description:
-      "Deprecated by bexio (2025-09-19): prefer create_banking_payment (v4.0). ⚠️ Creates a STANDALONE bank payment that is NOT linked to any supplier bill. To pay a supplier bill (and have it marked paid), use `create_outgoing_payment` with a `bill_id` instead — that works for both IBAN and QR and records the payment against the bill. A standalone payment created here CANNOT be attached to a bill afterward. Use this tool only for ad-hoc payments that have no underlying bill. " +
+      "Not available to OAuth apps (bexio answers 403; verified live) and deprecated: use the v4.0 *_banking_payment tools. Deprecated by bexio (2025-09-19): prefer create_banking_payment (v4.0). ⚠️ Creates a STANDALONE bank payment that is NOT linked to any supplier bill. To pay a supplier bill (and have it marked paid), use `create_outgoing_payment` with a `bill_id` instead — that works for both IBAN and QR and records the payment against the bill. A standalone payment created here CANNOT be attached to a bill afterward. Use this tool only for ad-hoc payments that have no underlying bill. " +
       "Create an IBAN payment (Swiss ISO 20022 standard). First use list_bank_accounts to get a valid bank_account_id. Only CHF and EUR currencies are supported. Recipient address must use structured format (street, house_number, zip, city, country_code).",
     annotations: { destructiveHint: false },
     inputSchema: {
@@ -257,7 +257,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "get_iban_payment",
-    description: "Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Get details of an IBAN payment by ID",
+    description: "Not available to OAuth apps (bexio answers 403; verified live) and deprecated: use the v4.0 *_banking_payment tools. Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Get details of an IBAN payment by ID",
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: "object",
@@ -277,7 +277,7 @@ export const toolDefinitions: Tool[] = [
   {
     name: "update_iban_payment",
     description:
-      "Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Update a pending IBAN payment. Only pending payments can be modified. Note: this cannot attach the payment to a supplier bill — Bexio returns 403. To pay a bill, create the payment via `create_outgoing_payment` with a `bill_id`.",
+      "Not available to OAuth apps (bexio answers 403; verified live) and deprecated: use the v4.0 *_banking_payment tools. Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Update a pending IBAN payment. Only pending payments can be modified. Note: this cannot attach the payment to a supplier bill — Bexio returns 403. To pay a bill, create the payment via `create_outgoing_payment` with a `bill_id`.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -303,7 +303,7 @@ export const toolDefinitions: Tool[] = [
   {
     name: "create_qr_payment",
     description:
-      "Deprecated by bexio (2025-09-19): prefer create_banking_payment (v4.0). ⚠️ Creates a STANDALONE bank payment that is NOT linked to any supplier bill. To pay a supplier bill (and have it marked paid), use `create_outgoing_payment` with a `bill_id` instead — that works for both IBAN and QR and records the payment against the bill. A standalone payment created here CANNOT be attached to a bill afterward. Use this tool only for ad-hoc payments that have no underlying bill. " +
+      "Not available to OAuth apps (bexio answers 403; verified live) and deprecated: use the v4.0 *_banking_payment tools. Deprecated by bexio (2025-09-19): prefer create_banking_payment (v4.0). ⚠️ Creates a STANDALONE bank payment that is NOT linked to any supplier bill. To pay a supplier bill (and have it marked paid), use `create_outgoing_payment` with a `bill_id` instead — that works for both IBAN and QR and records the payment against the bill. A standalone payment created here CANNOT be attached to a bill afterward. Use this tool only for ad-hoc payments that have no underlying bill. " +
       "Create a QR payment (Swiss QR-invoice standard per SIX Group spec v2.3). First use list_bank_accounts to get a valid bank_account_id. Only CHF and EUR currencies are supported. QR reference must be exactly 27 digits if provided. Recipient address must use structured format.",
     annotations: { destructiveHint: false },
     inputSchema: {
@@ -378,7 +378,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "get_qr_payment",
-    description: "Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Get details of a QR payment by ID",
+    description: "Not available to OAuth apps (bexio answers 403; verified live) and deprecated: use the v4.0 *_banking_payment tools. Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Get details of a QR payment by ID",
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: "object",
@@ -397,7 +397,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "update_qr_payment",
-    description: "Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Update a pending QR payment. Only pending payments can be modified.",
+    description: "Not available to OAuth apps (bexio answers 403; verified live) and deprecated: use the v4.0 *_banking_payment tools. Deprecated by bexio: the v3.0 IBAN/QR payment endpoints are no longer in bexio's API reference; use the v4.0 *_banking_payment tools. Update a pending QR payment. Only pending payments can be modified.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -443,7 +443,7 @@ export const toolDefinitions: Tool[] = [
   {
     name: "create_banking_payment",
     description:
-      "Create a bank payment (v4.0). payment_data: account_id (bank account), type ('iban' or 'qr'), amount, currency, execution_date (YYYY-MM-DD), is_salary, recipient { name, iban, address { street_name, house_number, zip, city, country_code } }; optional allowance, qr_reference_number, message, additional_information, purchase_reference { bill_id, bill_payment_id }. To pay a supplier bill, prefer create_outgoing_payment with the bill_id.",
+      "Create a bank payment (v4.0). payment_data: account_id (UUID of the bank account; the numeric id from list_bank_accounts is translated), type ('iban' or 'qr'), amount, currency, execution_date (YYYY-MM-DD), is_salary, recipient { name, iban, address { street_name, house_number, zip, city, country_code } }; optional allowance, qr_reference_number, message, additional_information, purchase_reference { bill_id, bill_payment_id }. To pay a supplier bill, prefer create_outgoing_payment with the bill_id.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -454,7 +454,7 @@ export const toolDefinitions: Tool[] = [
   {
     name: "update_banking_payment",
     description:
-      "Update a bank payment (v4.0): amount, currency, execution_date, recipient, allowance, is_salary, qr_reference_number, message, additional_information.",
+      "Update an open bank payment (v4.0). Send only the fields to change (amount, currency, execution_date, recipient, allowance, is_salary, qr_reference_number, message, additional_information); the server fills the rest from the current payment, because bexio replaces the whole payment.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",

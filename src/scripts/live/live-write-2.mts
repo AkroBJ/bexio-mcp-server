@@ -4,7 +4,7 @@
  * payroll). Same safety rules as live-write.mts:
  *
  *   cd src && EXPECT_COMPANY="TestFirmaMPC" TOKEN_FILE=.bexio-oauth-test.json \
- *     npx tsx scripts/live/live-write-2.mts
+ *     npx tsx scripts/live/live-write-2.mts          (ONLY=payments: bank payments only)
  *
  * - Stops before the first write unless the company profile name equals EXPECT_COMPANY.
  * - Emails (send_invoice / send_quote / send_reminder) go only to the token user's own
@@ -102,6 +102,9 @@ try {
   const cash = acc("1000") ?? acc("1020");
   const bank2 = acc("1020") ?? acc("1021");
   const line = (text: string, amount: number, price: number) => ({ type: "KbPositionCustom", text, amount, unit_price: price, tax_id: salesTax?.id, account_id: revenue?.id });
+
+  // ONLY=payments runs just the bank payment block (e.g. after adding a bank account).
+  if (process.env.ONLY !== "payments") {
 
   // ---------------------------------------------------------------- reference data
   const sal: any = await step("create_salutation", () => run("create_salutation", { name: `ZZZ Anrede ${Date.now() % 1e4}` }));
@@ -347,22 +350,65 @@ try {
     }
   }
 
+  } // end of ONLY !== "payments"
+
   // ---------------------------------------------------------------- bank payments (v4 and deprecated v3)
   const banks = rows(await run("list_bank_accounts"));
-  const ibanAccount = banks.find((b) => b.iban_nr || b.iban || b.qr_invoice_iban);
+  const ibanAccount = banks.find((b) => b.type !== "cash" && (b.iban_nr || b.qr_invoice_iban));
   if (!ibanAccount) {
     for (const t of ["create_banking_payment", "update_banking_payment", "cancel_banking_payment", "delete_banking_payment", "create_iban_payment", "update_iban_payment", "create_qr_payment", "update_qr_payment"])
       skip(t, "the company has no bank account with an IBAN (only a cash account); add one in bexio to test payments");
   } else {
-    const recipient = { name: "ZZZ Test Empfaenger", iban: "CH9300762011623852957", address: { street_name: "Teststrasse", house_number: "1", zip: "8000", city: "Zuerich", country_code: "CH" } };
+    // formally valid IBAN at PostFinance (clearing 09000) with a made-up account number:
+    // bexio checks that the bank exists; the payment is deleted right away and never sent
+    const recipient = { name: "ZZZ Test Empfaenger", iban: "CH7809000000012345678", address: { street_name: "Teststrasse", house_number: "1", zip: "8000", city: "Zuerich", country_code: "CH" } };
     const pay: any = await step("create_banking_payment (v4, +1 year, deleted again)", () =>
-      run("create_banking_payment", { payment_data: { account_id: ibanAccount.id, type: "iban", amount: 0.05, currency: "CHF", execution_date: day(365), is_salary: false, recipient, message: TAG } }));
+      run("create_banking_payment", { payment_data: { account_id: ibanAccount.id, type: "iban", amount: 0.05, currency: "CHF", execution_date: day(365), is_salary: false, recipient, message: "ZZZ-TEST" } }));
     const pid = pay?.uuid ?? pay?.id;
     if (pid) {
       later("delete_banking_payment", () => run("delete_banking_payment", { payment_id: pid }));
-      await step("update_banking_payment", () => run("update_banking_payment", { payment_id: pid, payment_data: { amount: 0.1, currency: "CHF", execution_date: day(365), recipient, is_salary: false } }));
-      await expectError("cancel_banking_payment (only for downloaded/transferred)", () => run("cancel_banking_payment", { payment_id: pid }), /4\d\d|status|cancel/i);
+      await step("get_banking_payment", () => run("get_banking_payment", { payment_id: pid }), (r: any) => (r?.status !== "open" ? `status ${r?.status}` : undefined));
+      await step("update_banking_payment (partial: amount only)", () => run("update_banking_payment", { payment_id: pid, payment_data: { amount: 0.1 } }),
+        (r: any) => (Number(r?.amount) !== 0.1 ? `amount ${r?.amount}` : undefined));
+      await expectError("cancel_banking_payment (open payment: bexio refuses by status)", () => run("cancel_banking_payment", { payment_id: pid }), /^(?!.*body is empty).*(4\d\d|status|cancel)/is);
     }
+    // outgoing IBAN payment on a supplier bill (update_outgoing_payment only works for IBAN/QR).
+    // bexio needs a calendar year for the execution date, so stay in the current year.
+    const lastDayOfYear = `${new Date().getFullYear()}-12-30`;
+    const sup2: any = await step("create_contact (supplier for IBAN bill payment)", () => run("create_contact", { contact_type: "company", name_1: "ZZZ-TEST Lieferant IBAN" }));
+    if (idOf(sup2)) {
+      later("delete_contact (supplier IBAN)", () => run("delete_contact", { contact_id: idOf(sup2) }));
+      const accounts2 = rows(await run("list_accounts", { limit: 2000 }));
+      const exp2 = accounts2.find((a) => String(a.account_no) === "4000") ?? accounts2.find((a) => /^[4-6]/.test(String(a.account_no)));
+      const taxes2 = rows(await run("list_taxes", { scope: "active", limit: 200 }));
+      const pre2 = taxes2.find((t) => t.type === "pre_tax_material" && Number(t.value) >= 8);
+      const b2: any = await step("create_bill (for IBAN payment)", () => run("create_bill", { bill_data: {
+        supplier_id: idOf(sup2), contact_partner_id: idOf(sup2), bill_date: today, due_date: day(30), currency_code: "CHF", title: "ZZZ-TEST LR IBAN",
+        item_net: false, manual_amount: false, amount_calc: 10, address: { lastname_company: "ZZZ-TEST Lieferant IBAN", type: "COMPANY" },
+        line_items: [{ position: 0, title: "Material", amount: 10, booking_account_id: exp2?.id, tax_id: pre2?.id }],
+      } }));
+      if (b2?.id) {
+        later("delete_bill (IBAN)", () => run("delete_bill", { bill_id: b2.id }));
+        later("revert_bill_to_draft (IBAN, cleanup)", () => run("revert_bill_to_draft", { bill_id: b2.id }), true);
+        if (await step("issue_bill (IBAN)", () => run("issue_bill", { bill_id: b2.id })) !== undefined) {
+          const op: any = await step("create_outgoing_payment (IBAN)", () => run("create_outgoing_payment", { payment_data: {
+            bill_id: b2.id, payment_type: "IBAN", amount: 10, currency_code: "CHF", exchange_rate: 1, execution_date: lastDayOfYear, is_salary_payment: false,
+            sender_bank_account_id: ibanAccount.id, fee_type: "NO_FEE", receiver_iban: recipient.iban, receiver_name: recipient.name,
+            receiver_street: "Teststrasse", receiver_house_no: "1", receiver_city: "Zuerich", receiver_postcode: "8000", receiver_country_code: "CH", message: "ZZZ-TEST",
+          } }));
+          if (op?.id) {
+            later("delete_outgoing_payment (IBAN)", () => run("delete_outgoing_payment", { payment_id: op.id }));
+            await step("update_outgoing_payment (IBAN, #8)", () => run("update_outgoing_payment", { payment_id: op.id, payment_data: { amount: 9.5, execution_date: lastDayOfYear, is_salary_payment: false } }),
+              (r: any) => (Number(r?.amount) !== 9.5 ? `amount ${r?.amount}` : undefined));
+          }
+        }
+      }
+    }
+    // v3.0 IBAN/QR payment endpoints: bexio answers 403 to OAuth apps (deprecated API;
+    // a Personal Access Token may still reach them). Checked as an expected refusal.
+    const v3 = { bank_account_id: ibanAccount.id, currency: "CHF", amount: 0.05, recipient_name: "ZZZ Test Empfaenger", recipient_street: "Teststrasse", recipient_house_number: "1", recipient_zip: "8000", recipient_city: "Zuerich", recipient_country_code: "CH", execution_date: day(365) };
+    await expectError("create_iban_payment (v3: not available to OAuth apps)", () => run("create_iban_payment", { ...v3, iban: recipient.iban, message: "ZZZ-TEST" }), /403/);
+    await expectError("create_qr_payment (v3: not available to OAuth apps)", () => run("create_qr_payment", { ...v3, iban: "CH4431999123000889012", qr_reference_nr: "210000000003139471430009017" }), /403/);
   }
 
   // ---------------------------------------------------------------- payroll

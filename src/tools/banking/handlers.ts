@@ -206,13 +206,33 @@ export const handlers: Record<string, HandlerFn> = {
   },
 
   create_banking_payment: async (client, args) => {
-    const { payment_data } = CreateBankingPaymentParamsSchema.parse(args);
+    const parsed = CreateBankingPaymentParamsSchema.parse(args);
+    // bexio rejects a payment without allowance ("one and only one schema must pass",
+    // verified live) although its reference documents a default; send that default.
+    const payment_data: Record<string, unknown> = { allowance: "fee_split", ...parsed.payment_data };
+    // v4.0 wants the bank account's UUID; list_bank_accounts shows the numeric id first,
+    // so translate a numeric id (or a numeric string) to its UUID.
+    const acc = payment_data.account_id;
+    if (typeof acc === "number" || (typeof acc === "string" && /^\d+$/.test(acc))) {
+      const accounts = (await client.listBankAccounts()) as Array<{ id?: number; uuid?: string }>;
+      const match = accounts.find((a) => a.id === Number(acc));
+      if (!match?.uuid) throw McpError.validation(`Bank account ${acc} not found (list_bank_accounts)`);
+      return client.createBankingPayment({ ...payment_data, account_id: match.uuid });
+    }
     return client.createBankingPayment(payment_data);
   },
 
   update_banking_payment: async (client, args) => {
     const { payment_id, payment_data } = UpdateBankingPaymentParamsSchema.parse(args);
-    return client.updateBankingPayment(payment_id, payment_data);
+    // bexio's PUT replaces the payment: a partial body gets 422 ("one and only one schema
+    // must pass") or 500 (no type), verified live. Merge onto the current payment.
+    const current = (await client.getBankingPayment(payment_id)) as Record<string, unknown> | null;
+    if (!current) throw McpError.notFound("Payment", payment_id);
+    const FIELDS = ["type", "amount", "currency", "execution_date", "is_salary", "allowance", "recipient", "message", "qr_reference_number", "additional_information"];
+    const base: Record<string, unknown> = {};
+    for (const k of FIELDS) if (current[k] !== undefined && current[k] !== null) base[k] = current[k];
+    if (typeof base.amount === "string") base.amount = Number(base.amount);
+    return client.updateBankingPayment(payment_id, { ...base, ...payment_data });
   },
 
   cancel_banking_payment: async (client, args) => {

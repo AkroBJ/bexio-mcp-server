@@ -35,7 +35,6 @@ const CASES: Array<[string, (c: BexioClient) => Promise<unknown>, Partial<Call>]
   ["check_bill_document_number", (c) => purchase.check_bill_document_number(c, { document_no: "LR-7" }), { method: "GET", endpoint: "/4.0/purchase/documentnumbers/bills", params: { document_no: "LR-7" } }],
   ["get_banking_payment", (c) => banking.get_banking_payment(c, { payment_id: PAY }), { method: "GET", endpoint: `/4.0/banking/payments/${PAY}` }],
   ["create_banking_payment", (c) => banking.create_banking_payment(c, { payment_data: { type: "iban", amount: 10 } }), { method: "POST", endpoint: "/4.0/banking/payments", data: { type: "iban", amount: 10 } }],
-  ["update_banking_payment", (c) => banking.update_banking_payment(c, { payment_id: PAY, payment_data: { amount: 12 } }), { method: "PUT", endpoint: `/4.0/banking/payments/${PAY}`, data: { amount: 12 } }],
   ["cancel_banking_payment", (c) => banking.cancel_banking_payment(c, { payment_id: PAY }), { method: "POST", endpoint: `/4.0/banking/payments/${PAY}/cancel` }],
   ["delete_banking_payment", (c) => banking.delete_banking_payment(c, { payment_id: PAY }), { method: "DELETE", endpoint: `/4.0/banking/payments/${PAY}` }],
 ];
@@ -76,5 +75,15 @@ describe("get_employee_payslip_pdf uses the download endpoint", () => {
       expect.objectContaining({ headers: expect.objectContaining({ Accept: "application/json" }) })
     );
     expect(result).toMatchObject({ content: Buffer.from("%PDF-1.4").toString("base64"), content_type: "application/pdf" });
+  });
+});
+
+describe("update_banking_payment (bexio replaces the whole payment, verified live)", () => {
+  it("reads the payment and PUTs it merged with the change", async () => {
+    const current = { uuid: PAY, type: "iban", amount: "10.000000", currency: "CHF", execution_date: "2026-12-30", is_salary: false, allowance: "fee_split", recipient: { name: "X" }, message: null, status: "open" };
+    const { client, calls } = recordingClient(current);
+    await banking.update_banking_payment(client, { payment_id: PAY, payment_data: { amount: 12 } });
+    expect(calls.map((c) => c.method)).toEqual(["GET", "PUT"]);
+    expect(calls[1]!.data).toEqual({ type: "iban", amount: 12, currency: "CHF", execution_date: "2026-12-30", is_salary: false, allowance: "fee_split", recipient: { name: "X" } });
   });
 });

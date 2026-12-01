@@ -272,12 +272,40 @@ export const handlers: Record<string, HandlerFn> = {
 
   create_outgoing_payment: async (client, args) => {
     const { payment_data } = CreateOutgoingPaymentParamsSchema.parse(args);
-    return client.createOutgoingPayment(payment_data);
+    const data: Record<string, unknown> = { ...payment_data };
+    // IBAN/QR payments need the sender block (400 "sender_iban / sender_name is mandatory",
+    // verified live). Fill every missing sender_* field from sender_bank_account_id.
+    const type = String(data.payment_type ?? "").toUpperCase();
+    if ((type === "IBAN" || type === "QR") && data.sender_bank_account_id !== undefined) {
+      const accounts = (await client.listBankAccounts()) as Array<Record<string, unknown>>;
+      const acc = accounts.find((a) => a.id === Number(data.sender_bank_account_id));
+      if (acc) {
+        const SENDER: Array<[string, string]> = [
+          ["sender_iban", "iban_nr"], ["sender_name", "owner"], ["sender_street", "owner_address"],
+          ["sender_house_no", "owner_house_number"], ["sender_postcode", "owner_zip"], ["sender_city", "owner_city"],
+          ["sender_country_code", "owner_country_code"], ["sender_bank_name", "bank_name"], ["sender_bank_no", "bank_nr"],
+          ["sender_bc_no", "bc_nr"],
+        ];
+        for (const [field, source] of SENDER) {
+          const v = acc[source];
+          if ((data[field] === undefined || data[field] === null || data[field] === "") && v !== undefined && v !== null && v !== "") {
+            data[field] = field === "sender_iban" ? String(v).replace(/\s+/g, "") : v;
+          }
+        }
+      }
+    }
+    return client.createOutgoingPayment(data);
   },
 
   update_outgoing_payment: async (client, args) => {
     const { payment_id, payment_data } = UpdateOutgoingPaymentParamsSchema.parse(args);
-    return client.updateOutgoingPayment(payment_id, payment_data);
+    // bexio's PUT replaces the payment (400 "fee_type is mandatory" for a partial body,
+    // verified live). Start from the current payment; the client keeps only the fields
+    // the update accepts.
+    const current = (await client.getOutgoingPayment(payment_id)) as Record<string, unknown> | null;
+    if (!current) throw McpError.notFound("Outgoing payment", payment_id);
+    const base = Object.fromEntries(Object.entries(current).filter(([, v]) => v !== null && v !== undefined));
+    return client.updateOutgoingPayment(payment_id, { ...base, ...payment_data });
   },
 
   delete_outgoing_payment: async (client, args) => {

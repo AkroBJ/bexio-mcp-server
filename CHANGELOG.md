@@ -62,7 +62,15 @@ test evidence: `docs/AB-TEST-REPORT.md`.
 - `edit_item_position` failed when `article_id` was passed; it is dropped (not changeable).
 - `create_calendar_year` takes missing VAT settings from the latest year (bexio requires
   `default_tax_income_id`) and documents that the business year must exist first.
-- `update_outgoing_payment` documents that bexio updates only IBAN/QR payments.
+- `update_outgoing_payment` documents that bexio updates only IBAN/QR payments, and now
+  starts from the current payment (bexio's PUT replaces it: "fee_type is mandatory").
+- `create_outgoing_payment` (IBAN/QR) fills the sender block bexio requires (`sender_iban`,
+  `sender_name`, address, bank) from `sender_bank_account_id`.
+- v4 bank payments: `create_banking_payment` defaults `allowance` (bexio rejected payments
+  without it) and translates a numeric bank account id to the UUID v4 needs;
+  `update_banking_payment` merges onto the current payment (partial bodies gave 422/500);
+  `cancel_banking_payment` sends the JSON body bexio requires.
+- v3 IBAN/QR payment tools are documented as unavailable to OAuth apps (bexio: 403).
 - v4.0 bills, expenses and outgoing payments ignored `offset` (bexio pages with `page`):
   only the first page was reachable.
 - `update_bill` on a BOOKED bill: reverted to DRAFT, updated and re-booked (#30).

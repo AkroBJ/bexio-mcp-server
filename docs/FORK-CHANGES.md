@@ -3,7 +3,7 @@
 Base: upstream `PromptPartner/bexio-mcp-server` `master` @ `0d67ebd` (v2.6.2).
 Every step below is its own commit. Test evidence: `docs/AB-TEST-REPORT.md`.
 
-**Tools:** 315 -> 347 (38 added, 6 removed). **Tests:** 132 -> 589.
+**Tools:** 315 -> 347 (38 added, 6 removed). **Tests:** 132 -> 598.
 **npm audit:** 29 findings (5 critical, 18 high) -> 1 low (dev-only).
 
 ---
@@ -172,6 +172,9 @@ address), `create_item`/`edit_item` (`tax_id`); removed `create_account`,
 `send_quote`, `send_reminder` (never worked: no body), `copy_invoice`, `copy_quote`
 (`contact_id`), `update_manual_entry`, `update_expense` (merge for full-replace PUT),
 `edit_item_position` (`article_id`), `create_calendar_year` (VAT defaults).
+After a bank account was added to TestFirmaMPC: `create_banking_payment` (allowance, UUID),
+`update_banking_payment` (merge), `cancel_banking_payment` (body), `create_outgoing_payment`
+(sender block), `update_outgoing_payment` (merge). Coverage: 151 of 158 write tools called live.
 
 ## New environment variables
 

@@ -116,8 +116,16 @@ entries, expenses, purchase orders, outgoing payments, `mark_bill_as_paid` guida
 `delete_tax` (only against a non-existent id). Emails went only to the token user's own
 address (bexio allows nothing else during a trial).
 
-Result after the fixes: **92 ok**, 0 failed, 14 skipped (bank payments and payroll, see below;
-`create_calendar_year` needs the business year, which the API cannot create).
+Result after the fixes (final run): **101 ok**, 0 failed, 6 skipped (5 payroll, 1
+`create_calendar_year`, which needs the business year the API cannot create). Bank payments ran
+after a bank account with IBAN ("Musterbank", no e-banking connection) was added to
+TestFirmaMPC: v4 payments (create, get, partial update, cancel refusal, delete) and an IBAN
+outgoing payment on a booked supplier bill (create, update, delete). Payments were never
+transmitted: each was deleted right after the test.
+
+Coverage over both write scripts: **151 of 158 write tools called live.** Not called:
+`update_iban_payment`, `update_qr_payment` (bexio answers 403 to OAuth apps on the deprecated
+v3 payment API) and the 5 payroll write tools (payroll not active in TestFirmaMPC).
 
 Fixed on the way (all verified live):
 
@@ -129,17 +137,27 @@ Fixed on the way (all verified live):
 | `update_expense` | 400 "paidOn, currencyCode, attachmentIds must not be null" | merge onto the current expense |
 | `edit_item_position` | 422 "does not include article_id" | `article_id` dropped on edit |
 | `create_calendar_year` | 422 "defaultTaxIncomeId should not be null" | VAT defaults from the latest year |
+| `create_banking_payment` | 422 "one and only one schema must pass" | `allowance` defaulted; numeric account id translated to UUID |
+| `update_banking_payment` | 422 / 500 for partial bodies | merge onto the current payment |
+| `cancel_banking_payment` | 400 "Request body is empty" | empty JSON body |
+| `create_outgoing_payment` (IBAN/QR) | 400 "sender_iban / sender_name is mandatory" | sender block from the bank account |
+| `update_outgoing_payment` | 400 "fee_type is mandatory" | merge onto the current payment |
 
 Left in TestFirmaMPC by design: one issued delivery and its order per run (bexio cannot delete
 deliveries, and an order with a delivery cannot be deleted), one cancelled invoice copy per
 run (cancelled invoices cannot be deleted).
 
+bexio inconsistency: after `DELETE /4.0/banking/payments/{id}` (204), `GET` and a second
+`DELETE` answer 404 "Payment not found", but `GET /4.0/banking/payments` keeps listing the
+payment as "open" (11 test payments, checked several minutes later). Check
+Banking > Zahlungen in TestFirmaMPC.
+
 ## 6. Not tested live
 
 
 - Writes in the production company (Akrodyn GmbH): none, by design.
-- Bank payments (v4 `*_banking_payment`, v3 IBAN/QR): TestFirmaMPC has only a cash account,
-  no bank account with an IBAN, and bexio does not grant apps the scope to create one.
+- v3 IBAN/QR payment updates: bexio answers 403 to OAuth apps (a Personal Access Token might
+  still reach the deprecated endpoints).
 - Payroll writes (employees, absences): bexio payroll is not active in TestFirmaMPC.
 - Stock (no stock module in the test company).
 - `list_*_positions` answer 403 with the read-only token (production company) but work with

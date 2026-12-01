@@ -224,3 +224,33 @@ describe("found in the live write test, part 2 (TestFirmaMPC)", () => {
     expect(calls[0]!.data).toEqual({ amount: "3.000000" });
   });
 });
+
+describe("payments, verified live in TestFirmaMPC", () => {
+  const ACC = [{ id: 1, uuid: "acc-uuid", iban_nr: "CH97 0023 5235", owner: "TestFirma", owner_address: "Weg", owner_house_number: "1", owner_zip: "8000", owner_city: "Zuerich", owner_country_code: "CH", bank_name: "Musterbank" }];
+
+  it("create_banking_payment: numeric account id -> uuid, allowance defaulted", async () => {
+    const { handlers: banking } = await import("./tools/banking/handlers.js");
+    const { client, calls } = fake({ v3: (c) => (c.method === "GET" ? ACC : { uuid: "p" }) });
+    await banking.create_banking_payment(client, { payment_data: { account_id: 1, type: "iban", amount: 1 } });
+    expect(calls.at(-1)!.data).toMatchObject({ account_id: "acc-uuid", allowance: "fee_split" });
+  });
+
+  it("cancel_banking_payment sends an empty JSON body", async () => {
+    const { handlers: banking } = await import("./tools/banking/handlers.js");
+    const { client, calls } = fake({ v3: () => ({}) });
+    await banking.cancel_banking_payment(client, { payment_id: "p" });
+    expect(calls[0]).toMatchObject({ method: "POST", endpoint: "/4.0/banking/payments/p/cancel", data: {} });
+  });
+
+  it("create_outgoing_payment (IBAN) fills the sender block from the bank account", async () => {
+    const { client, calls } = fake({ v3: (c) => (c.method === "GET" ? ACC : { id: "op" }) });
+    await purchase.create_outgoing_payment(client, { payment_data: { bill_id: "b", payment_type: "IBAN", amount: 5, currency_code: "CHF", exchange_rate: 1, execution_date: "2026-12-30", is_salary_payment: false, sender_bank_account_id: 1 } });
+    expect(calls.at(-1)!.data).toMatchObject({ sender_iban: "CH9700235235", sender_name: "TestFirma", sender_city: "Zuerich", sender_bank_name: "Musterbank" });
+  });
+
+  it("update_outgoing_payment starts from the current payment", async () => {
+    const { client, calls } = fake({ v3: (c) => (c.method === "GET" ? { id: "op", fee_type: "NO_FEE", amount: 10, execution_date: "2026-12-30", is_salary_payment: false, receiver_iban: "CH78" } : {}) });
+    await purchase.update_outgoing_payment(client, { payment_id: "op", payment_data: { amount: 9.5 } });
+    expect(calls.at(-1)!.data).toMatchObject({ payment_id: "op", fee_type: "NO_FEE", amount: 9.5, receiver_iban: "CH78" });
+  });
+});
