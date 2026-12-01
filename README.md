@@ -323,6 +323,18 @@ limited to, say, `kb_invoice_edit` and `contact_edit` has to use OAuth, and
 without refresh that choice costs an interactive browser round trip every
 hour. In practice nobody makes it.
 
+To get that file the first time, create an app on developer.bexio.com with the
+allowed redirect URL `http://localhost:8765/callback`, put its client ID and
+secret into `src/.env` and run (Node built-ins only, no install needed):
+
+```bash
+cd src && node scripts/oauth-login.mjs          # read-only scopes
+cd src && node scripts/oauth-login.mjs --write  # read + write scopes
+```
+
+It opens bexio's login, receives the redirect on localhost (state + PKCE) and
+writes `src/.bexio-oauth.json` (mode 600, git-ignored).
+
 Point the server at the file your authorization flow wrote:
 
 ```bash

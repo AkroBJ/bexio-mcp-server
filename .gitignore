@@ -22,3 +22,7 @@ src/.env
 # IDE
 .idea/
 .vscode/
+
+# OAuth token file (scripts/oauth-login.mjs)
+src/.bexio-oauth.json
+.bexio-oauth.json

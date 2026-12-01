@@ -25,3 +25,6 @@ coverage/
 # Debug logs
 *.log
 npm-debug.log*
+
+# OAuth tokens written by scripts/oauth-login.mjs
+.bexio-oauth.json
