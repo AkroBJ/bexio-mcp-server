@@ -74,7 +74,8 @@ function parseArgs(): ParsedArgs {
 
   // Parse --host (for HTTP mode)
   const hostIndex = args.indexOf("--host");
-  const host = hostIndex !== -1 ? args[hostIndex + 1] ?? "0.0.0.0" : "0.0.0.0";
+  // Loopback by default: exposing the books on every interface must be a choice.
+  const host = hostIndex !== -1 ? args[hostIndex + 1] ?? "127.0.0.1" : "127.0.0.1";
 
   // Parse --port (for HTTP mode)
   const portIndex = args.indexOf("--port");

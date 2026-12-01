@@ -69,12 +69,18 @@ BEXIO_API_TOKEN=your-token BEXIO_HTTP_TOKEN=$(openssl rand -hex 32) \
 Clients then send `Authorization: Bearer <BEXIO_HTTP_TOKEN>` on every request (`GET /`,
 the health check, stays open).
 
-> **Security:** every tool reads or changes your books. Without `BEXIO_HTTP_TOKEN` the HTTP
-> endpoints are unauthenticated: on `0.0.0.0` (the default) anyone who can reach the port
-> can use them, and because CORS allows any origin, even a loopback-only server can be
-> called by a web page open in your browser. The server warns at startup when no token is
-> set. Local file paths (`upload_file` `file_path`, `download_file` `output_path`) are
-> refused over HTTP unless `BEXIO_FILE_DIR` names a directory to confine them to.
+> **Security:** every tool reads or changes your books.
+> - The server binds to `127.0.0.1` by default. On any other interface it **refuses to start
+>   without `BEXIO_HTTP_TOKEN`** unless you set `BEXIO_HTTP_ALLOW_UNAUTHENTICATED=true`
+>   (e.g. behind an authenticating reverse proxy).
+> - Without a token on loopback, only requests addressed to `localhost` / `127.0.0.1` are
+>   answered (DNS-rebinding guard).
+> - CORS is off unless `BEXIO_HTTP_CORS_ORIGINS` lists the browser origins allowed.
+> - JSON-RPC batches are limited to 50 requests; request bodies to `BEXIO_HTTP_BODY_LIMIT`
+>   (default 25 MiB).
+> - Local file paths (`upload_file` `file_path`, `download_file` `output_path`) are
+>   refused over HTTP unless `BEXIO_FILE_DIR` names a directory to confine them to.
+> - `BEXIO_READ_ONLY` / `BEXIO_DENY_TOOLS` apply to HTTP calls as well.
 
 ## Compatibility
 
@@ -149,7 +155,11 @@ This MCP server provides **315 tools** across all Bexio domains:
 |----------|----------|---------|-------------|
 | `BEXIO_API_TOKEN` | Yes | - | Your Bexio API token |
 | `BEXIO_BASE_URL` | No | `https://api.bexio.com/2.0` | API endpoint URL |
-| `BEXIO_HTTP_TOKEN` | Recommended for HTTP | - | Bearer token required on every HTTP endpoint except `GET /` |
+| `BEXIO_HTTP_TOKEN` | Required for HTTP on non-loopback hosts | - | Bearer token required on every HTTP endpoint except `GET /` |
+| `BEXIO_HTTP_ALLOW_UNAUTHENTICATED` | No | off | Allow HTTP on a non-loopback host without `BEXIO_HTTP_TOKEN` (only behind an authenticating proxy) |
+| `BEXIO_HTTP_CORS_ORIGINS` | No | (none) | Comma-separated browser origins allowed to call the HTTP server; `*` = any |
+| `BEXIO_HTTP_BODY_LIMIT` | No | `26214400` | Maximum HTTP request body in bytes (uploads are base64, +33 %) |
+| `BEXIO_LOG_LEVEL` | No | `info` | `debug` also logs request parameters (may contain customer data) |
 | `BEXIO_FILE_DIR` | No | - | Directory that local file paths (`upload_file` / `download_file`) are confined to. Required for local paths over HTTP |
 
 ## Command Line Options
@@ -159,7 +169,7 @@ npx @promptpartner/bexio-mcp-server [options]
 
 Options:
   --mode <stdio|http>  Transport mode (default: stdio)
-  --host <address>     HTTP host (default: 0.0.0.0)
+  --host <address>     HTTP host (default: 127.0.0.1; other interfaces need BEXIO_HTTP_TOKEN)
   --port <number>      HTTP port (default: 8000)
 ```
 

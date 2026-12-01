@@ -17,9 +17,39 @@ export interface HttpServerOptions {
   port: number;
   /** BEXIO_HTTP_TOKEN: when set, every route except GET / requires this bearer token. */
   authToken?: string;
+  /** Environment to read the HTTP security settings from (tests pass their own). */
+  env?: NodeJS.ProcessEnv;
 }
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "localhost"]);
+
+/** Largest JSON-RPC batch accepted on POST /mcp (each entry can hit the bexio API). */
+export const MAX_BATCH_SIZE = 50;
+
+const truthy = (v: string | undefined) => /^(1|true|yes|on)$/i.test(v?.trim() ?? "");
+
+/**
+ * Origins allowed to call the server from a browser (BEXIO_HTTP_CORS_ORIGINS,
+ * comma-separated; "*" = any). Default: none. n8n and other server-side clients do
+ * not need CORS; reflecting every origin (the old default) let any web page open in
+ * the user's browser drive the tools.
+ */
+export function resolveCorsOrigins(env: NodeJS.ProcessEnv = process.env): true | string[] {
+  const list = (env["BEXIO_HTTP_CORS_ORIGINS"] ?? "")
+    .split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  return list.includes("*") ? true : list;
+}
+
+/** Host header names that address this machine (DNS-rebinding guard for loopback binds). */
+function isLoopbackHostHeader(hostHeader: string | undefined): boolean {
+  if (!hostHeader) return false;
+  const name = hostHeader.startsWith("[")
+    ? hostHeader.slice(1, hostHeader.indexOf("]"))
+    : hostHeader.split(":")[0]!;
+  return LOOPBACK_HOSTS.has(name.toLowerCase());
+}
 
 function bearerMatches(header: string | undefined, expected: Buffer): boolean {
   const given = Buffer.from(/^Bearer\s+(.+)$/i.exec(header ?? "")?.[1]?.trim() ?? "");
@@ -34,6 +64,19 @@ export async function createHttpServer(
   options: HttpServerOptions
 ): Promise<FastifyInstance> {
   const { host, port, authToken } = options;
+  const env = options.env ?? process.env;
+  const loopback = LOOPBACK_HOSTS.has(host);
+
+  // Every tool reads or writes the company's books. Refuse to expose them on a
+  // network interface without a credential, unless the operator explicitly accepts
+  // that (e.g. behind an authenticating reverse proxy).
+  if (!authToken && !loopback && !truthy(env["BEXIO_HTTP_ALLOW_UNAUTHENTICATED"])) {
+    throw new Error(
+      `Refusing to listen on ${host} without BEXIO_HTTP_TOKEN: anyone who can reach port ${port} could read and change your bexio data. ` +
+        "Set BEXIO_HTTP_TOKEN (clients send 'Authorization: Bearer <token>'), bind to 127.0.0.1 with --host, " +
+        "or set BEXIO_HTTP_ALLOW_UNAUTHENTICATED=true if an authenticating proxy sits in front."
+    );
+  }
 
   // Handler registry resolves the active company's client per call (multi-company).
   const handlerRegistry = createHandlerRegistry();
@@ -46,10 +89,22 @@ export async function createHttpServer(
     bodyLimit: resolveBodyLimit(),
   });
 
-  // Register CORS for browser/n8n access
-  await app.register(cors, {
-    origin: true,
-  });
+  // CORS only for explicitly allowed origins (BEXIO_HTTP_CORS_ORIGINS).
+  const corsOrigins = resolveCorsOrigins(env);
+  if (corsOrigins === true || corsOrigins.length > 0) {
+    await app.register(cors, { origin: corsOrigins });
+  }
+
+  // DNS rebinding: a page on evil.example can resolve its own name to 127.0.0.1 and
+  // then call a loopback server same-origin, which CORS does not stop. Without a
+  // token, a loopback-bound server only answers requests addressed to localhost.
+  if (!authToken && loopback) {
+    app.addHook("onRequest", async (request, reply) => {
+      if (!isLoopbackHostHeader(request.headers.host)) {
+        return reply.code(421).send({ error: "Misdirected request: unexpected Host header" });
+      }
+    });
+  }
 
   logger.info("HTTP server initializing...");
 
@@ -66,9 +121,9 @@ export async function createHttpServer(
       }
     });
     logger.info("HTTP bearer auth enabled (BEXIO_HTTP_TOKEN).");
-  } else if (LOOPBACK_HOSTS.has(host)) {
+  } else if (loopback) {
     logger.warn(
-      "No BEXIO_HTTP_TOKEN set: the HTTP endpoints are unauthenticated. Bound to loopback, but CORS allows any origin, so a web page open in your browser can call them. Set BEXIO_HTTP_TOKEN to require a bearer token."
+      "No BEXIO_HTTP_TOKEN set: the HTTP endpoints are unauthenticated. Bound to loopback, so other programs on this machine can call them. Set BEXIO_HTTP_TOKEN to require a bearer token."
     );
   } else {
     logger.warn(
@@ -110,6 +165,13 @@ export async function createHttpServer(
 
     // Handle batch requests
     if (Array.isArray(body)) {
+      if (body.length > MAX_BATCH_SIZE) {
+        return reply.code(413).send({
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32600, message: `Batch too large: at most ${MAX_BATCH_SIZE} requests per call` },
+        });
+      }
       const results = await Promise.all(
         body.map((req) => handleJsonRpcRequest(req, handlerRegistry))
       );

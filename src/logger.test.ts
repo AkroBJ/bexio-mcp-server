@@ -28,4 +28,16 @@ describe("logger", () => {
     logger.info("after");
     expect(spy).toHaveBeenCalledTimes(1);
   });
+
+  it("prints debug lines only with BEXIO_LOG_LEVEL=debug", async () => {
+    const { logger } = await import("./logger.js");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("BEXIO_LOG_LEVEL", "");
+    logger.debug("hidden");
+    vi.stubEnv("BEXIO_LOG_LEVEL", "debug");
+    logger.debug("shown");
+    vi.unstubAllEnvs();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(String(spy.mock.calls[0]![0])).toContain("shown");
+  });
 });

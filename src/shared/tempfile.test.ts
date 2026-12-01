@@ -53,3 +53,17 @@ describe("writeDownloadToTemp", () => {
     expect(path.basename(p).endsWith("passwd")).toBe(true);
   });
 });
+
+describe("writeDownloadToTemp privacy", () => {
+  it("writes into a fresh private directory with an owner-only file", async () => {
+    const { statSync } = await import("node:fs");
+    const a = await writeDownloadToTemp(Buffer.from("a"), "same.pdf");
+    const b = await writeDownloadToTemp(Buffer.from("b"), "same.pdf");
+    expect(a).not.toBe(b); // unpredictable, never reused
+    expect(path.basename(a)).toBe("same.pdf");
+    if (process.platform !== "win32") {
+      expect(statSync(a).mode & 0o777).toBe(0o600);
+      expect(statSync(path.dirname(a)).mode & 0o777).toBe(0o700);
+    }
+  });
+});

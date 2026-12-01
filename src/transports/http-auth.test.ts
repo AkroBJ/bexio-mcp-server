@@ -53,8 +53,13 @@ describe("HTTP bearer auth (BEXIO_HTTP_TOKEN)", () => {
     expect(res.statusCode).toBe(401);
   });
 
-  it("leaves the health check and CORS preflight open", async () => {
-    app = await createHttpServer({ host: "127.0.0.1", port: 0, authToken: TOKEN });
+  it("leaves the health check and CORS preflight (for allowed origins) open", async () => {
+    app = await createHttpServer({
+      host: "127.0.0.1",
+      port: 0,
+      authToken: TOKEN,
+      env: { BEXIO_HTTP_CORS_ORIGINS: "https://n8n.example" },
+    });
     const health = await app.inject({ method: "GET", url: "/" });
     expect(health.statusCode).toBe(200);
     expect(health.json().version).toBe(SERVER_VERSION); // was hard-coded "2.0.0"
@@ -64,13 +69,48 @@ describe("HTTP bearer auth (BEXIO_HTTP_TOKEN)", () => {
       headers: { origin: "https://n8n.example", "access-control-request-method": "POST" },
     });
     expect(preflight.statusCode).toBe(204);
+    expect(preflight.headers["access-control-allow-origin"]).toBe("https://n8n.example");
   });
 
-  it("without a token, behaves as before (no auth) but warns", async () => {
+  it("sends no CORS headers for origins that were not allowed (default: none)", async () => {
+    app = await createHttpServer({ host: "127.0.0.1", port: 0, authToken: TOKEN, env: {} });
+    const res = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      payload: LIST,
+      headers: { origin: "https://evil.example", authorization: `Bearer ${TOKEN}` },
+    });
+    expect(res.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
+  it("refuses to listen on a network interface without a token", async () => {
+    await expect(createHttpServer({ host: "0.0.0.0", port: 0, env: {} })).rejects.toThrow(/BEXIO_HTTP_TOKEN/);
+  });
+
+  it("allows it when the operator opts in explicitly, and warns", async () => {
     const warn = vi.spyOn(log.logger, "warn");
-    app = await createHttpServer({ host: "0.0.0.0", port: 0 });
+    app = await createHttpServer({ host: "0.0.0.0", port: 0, env: { BEXIO_HTTP_ALLOW_UNAUTHENTICATED: "true" } });
     const res = await app.inject({ method: "POST", url: "/mcp", payload: LIST });
     expect(res.statusCode).toBe(200);
     expect(warn.mock.calls.flat().join(" ")).toMatch(/BEXIO_HTTP_TOKEN/);
+  });
+
+  it("without a token on loopback, rejects foreign Host headers (DNS rebinding)", async () => {
+    app = await createHttpServer({ host: "127.0.0.1", port: 0, env: {} });
+    const local = await app.inject({ method: "POST", url: "/mcp", payload: LIST, headers: { host: "localhost:8000" } });
+    const rebound = await app.inject({ method: "POST", url: "/mcp", payload: LIST, headers: { host: "evil.example:8000" } });
+    expect(local.statusCode).toBe(200);
+    expect(rebound.statusCode).toBe(421);
+  });
+
+  it("limits JSON-RPC batch size", async () => {
+    app = await createHttpServer({ host: "127.0.0.1", port: 0, authToken: TOKEN, env: {} });
+    const res = await app.inject({
+      method: "POST",
+      url: "/mcp",
+      payload: Array.from({ length: 51 }, (_, i) => ({ ...LIST, id: i })),
+      headers: { authorization: `Bearer ${TOKEN}` },
+    });
+    expect(res.statusCode).toBe(413);
   });
 });

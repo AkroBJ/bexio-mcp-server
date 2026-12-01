@@ -29,7 +29,15 @@ function write(line: string, args: unknown[]): void {
   }
 }
 
+// Debug lines carry request parameters (search terms, names, amounts), and hosts such
+// as Claude Desktop keep stderr in log files. Opt in with BEXIO_LOG_LEVEL=debug.
+// Read per call: index.ts loads .env after this module is imported.
+function debugEnabled(): boolean {
+  return process.env["BEXIO_LOG_LEVEL"]?.trim().toLowerCase() === "debug";
+}
+
 export function debug(message: string, ...args: unknown[]): void {
+  if (!debugEnabled()) return;
   write(`[DEBUG] ${formatTimestamp()} ${message}`, args);
 }
 

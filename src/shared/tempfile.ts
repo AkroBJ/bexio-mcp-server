@@ -7,7 +7,7 @@
  * return the path. Pure + side-effecting parts are split so the decision logic
  * is unit-testable without touching the filesystem.
  */
-import { writeFile } from "node:fs/promises";
+import { writeFile, mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -47,8 +47,13 @@ export async function writeDownloadToTemp(
     await writeFile(resolved, bytes);
     return resolved;
   }
+  // Invoices, payslips and receipts are confidential. A predictable name directly in
+  // the shared temp dir could be pre-created as a symlink by another local user (the
+  // write would follow it) and the file was world-readable under the usual umask.
+  // So: a fresh private directory (mkdtemp, mode 0700) and an exclusive 0600 file.
   const safe = sanitizeFilename(filename);
-  const target = path.join(os.tmpdir(), `bexio-download-${Date.now()}-${safe}`);
-  await writeFile(target, bytes);
+  const dir = await mkdtemp(path.join(os.tmpdir(), "bexio-download-"));
+  const target = path.join(dir, safe);
+  await writeFile(target, bytes, { mode: 0o600, flag: "wx" });
   return target;
 }
