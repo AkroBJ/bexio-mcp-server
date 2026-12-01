@@ -47,6 +47,10 @@ export const toolDefinitions: Tool[] = [
           type: "string",
           description: "The UUID of the employee to retrieve",
         },
+        date: {
+          type: "string",
+          description: "Return the employee's data as of this date (YYYY-MM-DD). Default: today",
+        },
       },
       required: ["employee_id"],
     },

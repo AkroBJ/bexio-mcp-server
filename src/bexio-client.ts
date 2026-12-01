@@ -101,9 +101,11 @@ export function matchesCriterion(row: unknown, field: string, operator: string, 
  * Bring a search body into bexio's format: [{ field, value, criteria }].
  *
  * Several tools built { field, operator: "LIKE" | "=" , value: "%x%" }. bexio has no
- * `operator` key: it ignored it and fell back to its default criteria "like", so an
- * exact search such as contact_id = 5 also matched 15, 25, 50, ... (documents of
- * other customers). Here `operator` becomes `criteria` (lower case, as documented),
+ * `operator` key: it ignores it and applies its default criteria "like". Verified
+ * live (2026-12-01, kb_invoice): operator ">" 100 returned 0 invoices instead of 241,
+ * operator "!=" 118 returned exactly contact 118's invoice instead of all others, and
+ * "=" on a text field matched partially. (On integer fields bexio's like behaves
+ * as an exact match.) Here `operator` becomes `criteria` (lower case, as documented),
  * the SQL-style % around a like value is dropped (bexio's like is already a partial
  * match), and in / not_in get the array bexio requires. Exported for tests.
  */
@@ -1159,10 +1161,10 @@ export class BexioClient {
     return this.makeRequest("DELETE", `/article/${itemId}`);
   }
 
-  async searchItems(query: string, limit = 100): Promise<unknown[]> {
-    const criteria: SearchCriteria[] = [
-      { field: "name_1", value: query, criteria: "like" },
-    ];
+  async searchItems(query: string, limit = 100, field: "intern_name" | "intern_code" = "intern_name"): Promise<unknown[]> {
+    // Articles have no name_1 (that is a contact field): bexio answered every
+    // search with 400 "could not apply: name_1". Supported: intern_name, intern_code.
+    const criteria: SearchCriteria[] = [{ field, value: query, criteria: "like" }];
     return this.makeRequest("POST", "/article/search", { limit }, criteria);
   }
 
@@ -2515,8 +2517,9 @@ export class BexioClient {
     return this.makeVersionedRequest("4.0", "GET", "payroll/employees", params);
   }
 
-  async getEmployee(employeeId: string): Promise<unknown> {
-    return this.makeVersionedRequest("4.0", "GET", `payroll/employees/${employeeId}`);
+  async getEmployee(employeeId: string, date?: string): Promise<unknown> {
+    // The date query parameter is required by bexio (400 without it).
+    return this.makeVersionedRequest("4.0", "GET", `payroll/employees/${employeeId}`, date ? { date } : undefined);
   }
 
   async createEmployee(data: Record<string, unknown>): Promise<unknown> {

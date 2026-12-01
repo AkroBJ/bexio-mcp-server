@@ -64,6 +64,8 @@ export type DeleteItemParams = z.infer<typeof DeleteItemParamsSchema>;
 // Search items
 export const SearchItemsParamsSchema = z.object({
   query: z.string().min(1),
+  // bexio's article search supports only intern_name and intern_code.
+  field: z.enum(["intern_name", "intern_code"]).default("intern_name"),
   limit: z.number().int().positive().default(100),
 });
 

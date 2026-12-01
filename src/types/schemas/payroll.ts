@@ -21,6 +21,8 @@ export type ListEmployeesParams = z.infer<typeof ListEmployeesParamsSchema>;
 export const GetEmployeeParamsSchema = z.object({
   // v4.0 payroll employee IDs are UUID strings.
   employee_id: z.string().min(1),
+  // bexio requires ?date= (the employee's state on that day); default today.
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD").optional(),
 });
 
 export type GetEmployeeParams = z.infer<typeof GetEmployeeParamsSchema>;

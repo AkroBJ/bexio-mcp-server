@@ -122,8 +122,10 @@ documented operations are reachable except the deprecated `paystub-pdf` (replace
 deliberately, for per-contact results).
 
 - **Searches used `operator` instead of `criteria`.** bexio ignored the key and used
-  `like`, so `contact_id = 5` also returned 15, 25, 50, ... All POST `/search` bodies are
-  normalised centrally.
+  `like`. Verified live: `>` returned nothing, `!=` returned exactly the excluded records,
+  `=` on text matched partially. (The earlier note that `contact_id = 5` would also match
+  15, 25, ... was wrong: on integer fields bexio's `like` is exact.) All POST `/search`
+  bodies are normalised centrally.
 - **v4.0 bills/expenses/outgoing payments page by `page`;** the sent `offset` was ignored,
   so only page 1 was reachable.
 - `search_bills` documents bexio's real filter parameters.
@@ -138,9 +140,21 @@ deliberately, for per-contact results).
 
 `docs/AB-TEST-REPORT.md`. Also: `page: 0` on v4 lists is read as page 1.
 
-## Step 10: Documentation (this commit)
+## Step 10: Documentation (`210febf`)
 
 CHANGELOG `[Unreleased]`, tool counts, this file.
+
+## Step 11: OAuth login script (`cff84f5`)
+
+`src/scripts/oauth-login.mjs` creates the token file for `BEXIO_OAUTH_TOKEN_FILE`
+(authorization code + PKCE on `http://localhost:8765/callback`, read-only scopes by
+default, `--write` for edit scopes). App "AI MCP APP" created on developer.bexio.com for it.
+
+## Step 12: Live read-only test against bexio (this commit)
+
+`docs/LIVE-TEST-REPORT.md`. Two more bugs found and fixed: `search_items` (field `name_1`
+does not exist on articles) and `get_employee` (required `date` missing). Live scripts in
+`src/scripts/live/`.
 
 ---
 

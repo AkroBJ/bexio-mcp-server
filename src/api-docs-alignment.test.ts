@@ -148,3 +148,23 @@ describe("search bodies use bexio's `criteria` key (was `operator`, ignored -> '
     expect(sent[0]).toEqual([{ field: "kb_item_status_id", value: ["5", "6"], criteria: "in" }]);
   });
 });
+
+describe("found in the live read-only run against bexio", () => {
+  it("search_items searches intern_name / intern_code (name_1 was rejected with 400)", async () => {
+    const { client, calls } = fake();
+    await items.search_items(client, { query: "Kabel" });
+    await items.search_items(client, { query: "A-1", field: "intern_code" });
+    expect(calls.map((c) => c.data)).toEqual([
+      [{ field: "intern_name", value: "Kabel", criteria: "like" }],
+      [{ field: "intern_code", value: "A-1", criteria: "like" }],
+    ]);
+  });
+
+  it("get_employee sends the required date (400 without it)", async () => {
+    const { handlers: payroll } = await import("./tools/payroll/handlers.js");
+    const { client, calls } = fake({ v3: () => ({ id: "e1", data: [{ id: 1 }] }) });
+    await payroll.get_employee(client, { employee_id: "e1", date: "2026-11-30" });
+    const get = calls.find((c) => c.endpoint === "/4.0/payroll/employees/e1")!;
+    expect(get.params).toEqual({ date: "2026-11-30" });
+  });
+});

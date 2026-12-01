@@ -125,8 +125,8 @@ export const handlers: Record<string, HandlerFn> = {
 
   get_employee: async (client, args) => {
     await ensurePayrollAvailable(client);
-    const { employee_id } = GetEmployeeParamsSchema.parse(args);
-    const employee = await client.getEmployee(employee_id);
+    const { employee_id, date } = GetEmployeeParamsSchema.parse(args);
+    const employee = await client.getEmployee(employee_id, date ?? new Date().toISOString().slice(0, 10));
     if (!employee) {
       throw McpError.notFound("Employee", employee_id);
     }

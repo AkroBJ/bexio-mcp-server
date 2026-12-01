@@ -72,7 +72,7 @@ export const handlers: Record<string, HandlerFn> = {
   },
 
   search_items: async (client, args) => {
-    const { query, limit } = SearchItemsParamsSchema.parse(args);
-    return client.searchItems(query, limit);
+    const { query, field, limit } = SearchItemsParamsSchema.parse(args);
+    return client.searchItems(query, limit, field);
   },
 };

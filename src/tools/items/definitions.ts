@@ -156,14 +156,20 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "search_items",
-    description: "Search items by name",
+    description: "Search items (articles) by name or article code (partial match)",
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: "object",
       properties: {
         query: {
           type: "string",
-          description: "Search query to match against item name",
+          description: "Text to match (partial match)",
+        },
+        field: {
+          type: "string",
+          enum: ["intern_name", "intern_code"],
+          description: "intern_name = article name (default), intern_code = article number",
+          default: "intern_name",
         },
         limit: {
           type: "integer",

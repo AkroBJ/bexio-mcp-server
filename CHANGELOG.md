@@ -36,8 +36,14 @@ test evidence: `docs/AB-TEST-REPORT.md`.
   MCP SDK 1.32, axios 1.21, vitest 5, vite 7).
 
 ### Fixed
-- Searches sent `operator` instead of bexio's `criteria`, so bexio fell back to `like`:
-  exact searches such as `contact_id = 5` also returned contacts 15, 25, 50, ...
+- Searches sent `operator` instead of bexio's `criteria`, so bexio ignored every operator
+  and applied `like`. Verified live: `contact_id > 100` returned no invoices instead of
+  241, `contact_id != 118` returned exactly the excluded contact's invoice, `title = X`
+  matched partially.
+- `search_items` searched `name_1`, which articles do not have: every call failed with 400.
+  Now `intern_name` (default) or `intern_code`. Found in the live test.
+- `get_employee` omitted bexio's required `date` parameter: every call failed with 400. Now
+  optional `date`, default today. Found in the live test.
 - v4.0 bills, expenses and outgoing payments ignored `offset` (bexio pages with `page`):
   only the first page was reachable.
 - `update_bill` on a BOOKED bill: reverted to DRAFT, updated and re-booked (#30).
