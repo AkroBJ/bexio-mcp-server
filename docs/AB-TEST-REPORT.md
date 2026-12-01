@@ -10,13 +10,13 @@
 
 | | A | B |
 |---|---|---|
-| Test files | 19 | 34 |
-| Tests | 132 | 587 |
-| Passing | 132 | 587 |
+| Test files | 19 | 35 |
+| Tests | 132 | 602 |
+| Passing | 132 | 602 |
 | `tsc --noEmit` | clean | clean |
 | `npm run build` (+ 3 single-file UI panels) | ok | ok |
 | `scripts/check-tools.mjs` | pass | pass |
-| MCPB bundle answers `initialize`, `tools/list`, `ping` over stdio | ok | ok (351 tools incl. ping) |
+| MCPB bundle answers `initialize`, `tools/list`, `ping` over stdio | ok | ok (348 tools incl. ping; 351 with the 3 UI tools) |
 | `npm audit` | 29 (5 critical, 18 high, 6 moderate) | 1 low (dev-only esbuild in vite) |
 
 ## 2. Cross runs
@@ -61,6 +61,9 @@ Each tool is called with arguments built only from its advertised `inputSchema`
 | required args | B (350 tools) | 343 | 0 | 1 * | 6 |
 | all args | A (315 tools) | 303 | **2** | **8** | 2 |
 | all args | B (350 tools) | 345 | 0 | 2 ** | 3 |
+
+Tool counts are from the time of the run; 3 tools bexio answers with 501 were removed
+afterwards (now 347, see FORK-CHANGES step 13).
 
 \* `create_invoice`: a `KbPositionCustom` line needs text/amount/unit_price, a
 conditional requirement JSON Schema cannot express here; it is in the description.

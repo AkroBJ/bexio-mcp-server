@@ -176,6 +176,17 @@ After a bank account was added to TestFirmaMPC: `create_banking_payment` (allowa
 `update_banking_payment` (merge), `cancel_banking_payment` (body), `create_outgoing_payment`
 (sender block), `update_outgoing_payment` (merge). Coverage: 151 of 158 write tools called live.
 
+## Step 15: Stock tools and MCP App panels
+
+Stock: 4 tools ok, 0 rows (no stock data in TestFirmaMPC, no API to create any).
+Panels rendered from the packed `.mcpb` in headless Chrome against TestFirmaMPC. Fixed in
+`ui/invoice-preview/mcp-app.ts`: total incl. VAT (`total` instead of `total_gross`), quantity
+formatting, HTML stripped from position text, empty address lines. `bexio-client.ts`:
+`OPEN_INVOICE_STATUSES` = 8, 16, 31 (drafts are no longer "open"; used by dashboard, overdue,
+due this week). `ui-resources.ts`/`server.ts`: panels resolve the active company's client per
+call. `scripts/bundle-mcpb.js`: the bundle keeps only `index.js`, `index.mjs`, `package.json`
+and `ui/`. Tests: `ui-panels.test.ts` (4).
+
 ## New environment variables
 
 | Variable | Default | Purpose |

@@ -43,7 +43,7 @@ export class BexioMcpServer {
     const toolCount = getAllToolDefinitions().length;
     if (process.env["BEXIO_ENABLE_UI"] === "true") {
       try {
-        registerUIResources(this.server, companyManager.getActiveClient());
+        registerUIResources(this.server, () => companyManager.getActiveClient());
         logger.info(`Initialized with ${toolCount} tools + 3 UI tools (MCP Apps enabled)`);
       } catch (error) {
         logger.error(

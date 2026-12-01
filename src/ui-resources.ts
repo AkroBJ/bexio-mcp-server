@@ -54,7 +54,9 @@ function resolveUiBasePath(): string {
  * @param server - McpServer instance
  * @param client - BexioClient for API calls
  */
-export function registerUIResources(server: McpServer, client: BexioClient): void {
+export function registerUIResources(server: McpServer, getClient: () => BexioClient): void {
+  // Resolved per call, like the data tools: with several companies, select_company must
+  // switch the panels too (a client captured at start-up kept showing the first company).
   // Path to built UI files. Computed via a Node-version-safe resolver so a missing
   // `import.meta.dirname` can never throw at registration time (see resolveUiBasePath).
   const uiBasePath = resolveUiBasePath();
@@ -74,7 +76,7 @@ export function registerUIResources(server: McpServer, client: BexioClient): voi
     async (args: { invoice_id: number }) => {
       const invoiceId = args.invoice_id;
       logger.debug(`preview_invoice called for invoice ${invoiceId}`);
-      const invoice = await client.getInvoice(invoiceId);
+      const invoice = await getClient().getInvoice(invoiceId);
       return {
         content: [{ type: "text" as const, text: JSON.stringify(invoice) }],
       };
@@ -112,7 +114,7 @@ export function registerUIResources(server: McpServer, client: BexioClient): voi
     async (args: { contact_id: number }) => {
       const contactId = args.contact_id;
       logger.debug(`show_contact_card called for contact ${contactId}`);
-      const contact = await client.getContact(contactId);
+      const contact = await getClient().getContact(contactId);
       return {
         content: [{ type: "text" as const, text: JSON.stringify(contact) }],
       };
@@ -151,19 +153,25 @@ export function registerUIResources(server: McpServer, client: BexioClient): voi
 
       // Fetch dashboard data
       const [openInvoices, overdueInvoices, contacts] = await Promise.all([
-        client.getOpenInvoices(),
-        client.getOverdueInvoices(),
-        client.listContacts({ limit: 5 }),
+        getClient().getOpenInvoices(),
+        getClient().getOverdueInvoices(),
+        getClient().listContacts({ limit: 5 }),
       ]);
 
       // Calculate totals
       const openTotal = openInvoices.reduce((sum: number, inv) => {
-        const total = parseFloat((inv as { total_gross?: string }).total_gross || "0");
+        // the amount still owed: total_remaining_payments (incl. VAT, minus payments);
+        // total_gross is only the sum of the positions and ignores net-price VAT
+        const i = inv as { total_remaining_payments?: string; total?: string; total_gross?: string };
+        const total = parseFloat(i.total_remaining_payments ?? i.total ?? i.total_gross ?? "0");
         return sum + total;
       }, 0);
 
       const overdueTotal = overdueInvoices.reduce((sum: number, inv) => {
-        const total = parseFloat((inv as { total_gross?: string }).total_gross || "0");
+        // the amount still owed: total_remaining_payments (incl. VAT, minus payments);
+        // total_gross is only the sum of the positions and ignores net-price VAT
+        const i = inv as { total_remaining_payments?: string; total?: string; total_gross?: string };
+        const total = parseFloat(i.total_remaining_payments ?? i.total ?? i.total_gross ?? "0");
         return sum + total;
       }, 0);
 

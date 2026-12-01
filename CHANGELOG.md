@@ -38,6 +38,10 @@ test evidence: `docs/AB-TEST-REPORT.md`.
   MCP SDK 1.32, axios 1.21, vitest 5, vite 7).
 
 ### Fixed
+- MCP App panels (found in a live render test): the invoice preview showed `total_gross`
+  (without VAT on net prices), quantities as "4.000000", raw HTML in position texts and a
+  leading comma for an empty address line. The dashboard counted drafts as open invoices.
+  All panels kept the client of the first company after `select_company`.
 - Searches sent `operator` instead of bexio's `criteria`, so bexio ignored every operator
   and applied `like`. Verified live: `contact_id > 100` returned no invoices instead of
   241, `contact_id != 118` returned exactly the excluded contact's invoice, `title = X`

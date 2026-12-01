@@ -1575,13 +1575,18 @@ export class BexioClient {
   }
 
   // ===== BUSINESS LOGIC =====
+  /**
+   * kb_item_status_id per bexio's reference: 7 Draft, 8 Pending, 9 Paid, 16 Partial,
+   * 19 Canceled, 31 Unpaid. Open = issued and not (fully) paid. Drafts were counted as
+   * open before, so the dashboard showed unissued drafts as receivables (seen live).
+   */
+  static readonly OPEN_INVOICE_STATUSES = new Set([8, 16, 31]);
+
   async getOpenInvoices(): Promise<unknown[]> {
-    // Status 7 = Draft/Open, Status 8 = Sent/Pending
     const invoices = await this.listAllInvoices(100);
-    return invoices.filter((inv) => {
-      const statusId = (inv as { kb_item_status_id?: number }).kb_item_status_id;
-      return statusId === 7 || statusId === 8;
-    });
+    return invoices.filter((inv) =>
+      BexioClient.OPEN_INVOICE_STATUSES.has(Number((inv as { kb_item_status_id?: number }).kb_item_status_id))
+    );
   }
 
   async getOverdueInvoices(): Promise<unknown[]> {
@@ -1593,9 +1598,9 @@ export class BexioClient {
         kb_item_status_id?: number;
         is_valid_to?: string;
       };
-      // Status 8 = Sent but not paid, and due date passed
+      // issued and not (fully) paid (8 pending, 16 partial, 31 unpaid), due date passed
       return (
-        invoice.kb_item_status_id === 8 &&
+        BexioClient.OPEN_INVOICE_STATUSES.has(Number(invoice.kb_item_status_id)) &&
         invoice.is_valid_to &&
         invoice.is_valid_to < today
       );
@@ -1618,7 +1623,7 @@ export class BexioClient {
         is_valid_to?: string;
       };
       // Open or sent invoices with due date this week
-      const isOpen = invoice.kb_item_status_id === 7 || invoice.kb_item_status_id === 8;
+      const isOpen = BexioClient.OPEN_INVOICE_STATUSES.has(Number(invoice.kb_item_status_id));
       const dueDate = invoice.is_valid_to;
       return isOpen && dueDate && dueDate >= today && dueDate <= weekEnd;
     });

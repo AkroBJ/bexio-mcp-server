@@ -152,13 +152,42 @@ bexio inconsistency: after `DELETE /4.0/banking/payments/{id}` (204), `GET` and 
 payment as "open" (11 test payments, checked several minutes later). Check
 Banking > Zahlungen in TestFirmaMPC.
 
-## 6. Not tested live
+## 6. Stock tools and MCP App panels (TestFirmaMPC)
+
+**Stock** (`list_stock_locations`, `search_stock_locations`, `list_stock_areas`,
+`search_stock_areas`): all four answer 200 in A and B, with 0 rows. TestFirmaMPC has no stock
+locations or areas, and bexio's API has no endpoint to create them, so only the request shape
+(paging, search body) is verified, not the parsing of real rows.
+
+**Interactive panels** (`preview_invoice`, `show_contact_card`, `show_dashboard`): the packed
+`.mcpb` bundle (`dist/index.js` + `dist/ui/*.html`) was started over stdio with
+`BEXIO_ENABLE_UI=true`, the three tools were called against a `ZZZ-TEST` contact and invoice,
+the `ui://bexio/*.html` resources were read and rendered in a host iframe in headless Chrome
+with the tool result posted to them, and the screenshots were checked. Test data was deleted
+afterwards.
+
+| Panel | Before | Fix |
+|---|---|---|
+| `preview_invoice` | total CHF 765.50 (`total_gross`, VAT missing) | `total` incl. VAT: CHF 827.50 |
+| `preview_invoice` | quantity "4.000000" | "4" (trailing zeros trimmed) |
+| `preview_invoice` | position text shown with raw HTML tags | plain text via DOMParser |
+| `preview_invoice` | address ", 8001 Zürich" (empty line joined) | empty lines dropped |
+| `show_dashboard` | drafts counted as open invoices; sum `total_gross` | open = status 8, 16, 31; sum = remaining amount incl. VAT |
+| all three | client bound once at start-up: `select_company` did not switch the panels | client resolved per call |
+
+Verified: draft invoice gives dashboard 0 open; after `issue_invoice` 1 open, CHF 827.50.
+
+Not testable from here: the installation in Claude Desktop itself (double-click on the
+`.mcpb`, entering the token, rendering inside Claude's panel host). That needs the user's Mac.
+
+## 7. Not tested live
 
 
 - Writes in the production company (Akrodyn GmbH): none, by design.
 - v3 IBAN/QR payment updates: bexio answers 403 to OAuth apps (a Personal Access Token might
   still reach the deprecated endpoints).
 - Payroll writes (employees, absences): bexio payroll is not active in TestFirmaMPC.
-- Stock (no stock module in the test company).
+- Stock with real data (TestFirmaMPC has none and the API cannot create any).
+- MCP App panels inside Claude Desktop (verified with the bundle and headless Chrome, see 6).
 - `list_*_positions` answer 403 with the read-only token (production company) but work with
   the write token (test company): bexio apparently requires the `*_edit` scope to list positions.

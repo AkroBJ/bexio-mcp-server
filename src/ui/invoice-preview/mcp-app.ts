@@ -2,11 +2,33 @@ import { App } from "@modelcontextprotocol/ext-apps";
 import { esc } from "../shared/esc.js";
 
 interface InvoicePosition {
-  text: string;
-  amount: number;
-  unit_price: number;
-  discount_in_percent?: number;
+  type?: string;
+  text: string | null;
+  // bexio sends decimals as strings ("4.000000")
+  amount: number | string | null;
+  unit_price: number | string | null;
+  discount_in_percent?: number | string | null;
+  position_total?: number | string | null;
 }
+
+/**
+ * bexio position texts may contain HTML (<b>, <br>, ...). Show them as plain text:
+ * DOMParser builds an inert document (no scripts run, no images load), so taking its
+ * textContent is safe; the result is still escaped with esc() when rendered.
+ */
+function plainText(html: string | null | undefined): string {
+  if (!html) return "";
+  const withBreaks = String(html).replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li)>/gi, "\n");
+  return (new DOMParser().parseFromString(withBreaks, "text/html").body.textContent ?? "").trim();
+}
+
+/** "4.000000" -> "4", "1.500000" -> "1.5" (de-CH grouping). */
+function formatQty(value: number | string | null | undefined): string {
+  const n = typeof value === "string" ? parseFloat(value) : value;
+  return n === null || n === undefined || Number.isNaN(n) ? "" : n.toLocaleString("de-CH", { maximumFractionDigits: 6 });
+}
+
+const num = (v: number | string | null | undefined): number => (v === null || v === undefined || v === "" ? NaN : Number(v));
 
 interface Invoice {
   id: number;
@@ -86,6 +108,8 @@ function formatDate(dateStr: string): string {
 function renderInvoice(invoice: Invoice) {
   const status = getStatusInfo(invoice.kb_item_status_id);
   const positions = invoice.positions || [];
+  // contact_address is multi-line; drop empty lines (they produced a trailing comma)
+  const addressLines = (invoice.contact_address ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
 
   appEl.className = "invoice";
   appEl.innerHTML = `
@@ -105,8 +129,8 @@ function renderInvoice(invoice: Invoice) {
 
     <div class="contact-section">
       <h2>Bill To</h2>
-      <div class="name">${esc(invoice.contact_address?.split("\n")[0] || `Contact #${invoice.contact_id}`)}</div>
-      <div class="email">${esc(invoice.contact_address?.split("\n").slice(1).join(", "))}</div>
+      <div class="name">${esc(addressLines[0] || `Contact #${invoice.contact_id}`)}</div>
+      <div class="email">${esc(addressLines.slice(1).join(", "))}</div>
     </div>
 
     <table class="line-items">
@@ -119,14 +143,19 @@ function renderInvoice(invoice: Invoice) {
         </tr>
       </thead>
       <tbody>
-        ${positions.length > 0 ? positions.map((p) => `
+        ${positions.length > 0 ? positions.map((p) => {
+          const priced = !Number.isNaN(num(p.amount)) && !Number.isNaN(num(p.unit_price));
+          const lineTotal = !Number.isNaN(num(p.position_total))
+            ? num(p.position_total)
+            : num(p.amount) * num(p.unit_price) * (1 - (num(p.discount_in_percent) || 0) / 100);
+          return `
           <tr>
-            <td>${esc(p.text)}</td>
-            <td>${esc(p.amount)}</td>
-            <td>${esc(formatCurrency(p.unit_price, invoice.currency_id))}</td>
-            <td>${esc(formatCurrency(p.amount * p.unit_price * (1 - (p.discount_in_percent || 0) / 100), invoice.currency_id))}</td>
-          </tr>
-        `).join("") : `
+            <td>${esc(plainText(p.text))}</td>
+            <td>${esc(priced ? formatQty(p.amount) : "")}</td>
+            <td>${esc(priced ? formatCurrency(num(p.unit_price), invoice.currency_id) : "")}</td>
+            <td>${esc(priced ? formatCurrency(lineTotal, invoice.currency_id) : "")}</td>
+          </tr>`;
+        }).join("") : `
           <tr>
             <td colspan="4" style="text-align: center; color: #6b7280;">No line items available</td>
           </tr>
@@ -137,7 +166,7 @@ function renderInvoice(invoice: Invoice) {
     <div class="total-section">
       <div class="total-row">
         <span class="total-label">Total:</span>
-        <span class="total-amount">${esc(formatCurrency(invoice.total_gross, invoice.currency_id))}</span>
+        <span class="total-amount">${esc(formatCurrency(invoice.total ?? invoice.total_gross, invoice.currency_id))}</span>
       </div>
     </div>
   `;
