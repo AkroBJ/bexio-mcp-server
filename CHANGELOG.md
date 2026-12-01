@@ -5,10 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.0] - 2026-12-01
 
-Fork integration and audit (AkroBJ). Full list with reasons: `docs/FORK-CHANGES.md`;
-test evidence: `docs/AB-TEST-REPORT.md`.
+**Akrodyn edition.** First release maintained by Akrodyn GmbH. It builds on Lukas Hertig's
+2.6.2: that base was upgraded to run stable and its functionality extended. Full list of
+changes with reasons: `docs/FORK-CHANGES.md`; evidence: `docs/AB-TEST-REPORT.md` (unit and
+A/B tests) and `docs/LIVE-TEST-REPORT.md` (live bexio API).
+
+Highlights:
+- Tested against the live bexio API: all read tools in a production company (read-only),
+  151 of 158 write tools in a dedicated test company. Every failure found there is fixed.
+- Searches work as documented again (operators like `>` and `!=` were silently ignored).
+- Sending invoices, quotes and reminders, copying documents, v4 bank payments and outgoing
+  payments work (several could never succeed before).
+- OAuth in the Claude Desktop extension, with automatic token refresh: scopes instead of a
+  PAT's full access.
+- Security hardening of HTTP mode, temp files and logging; npm audit from 29 findings
+  (5 critical) to 1 low dev-only.
+- 347 tools (plus `ping` and 3 interactive panels); 607 tests (2.6.2: 132).
 
 ### BREAKING
 - **Node.js >= 20** (fastify 5; Node 18 is end-of-life). Manifest `compatibility.runtimes` set.
@@ -42,6 +56,25 @@ test evidence: `docs/AB-TEST-REPORT.md`.
   settings *OAuth token file*, *OAuth client ID*, *OAuth client secret* (keychain); the PAT
   field is now optional. Startup names a missing token file or missing client credentials
   instead of failing an hour later or reporting "BEXIO_API_TOKEN is required".
+- `revert_bill_to_draft` (#31), `get_project_timesheets`, `delete_tax`, `list_taxes` filters,
+  `list_timesheets` `order_by`, `list_contact_relations` pagination, `page` on v4 lists.
+- `BEXIO_READ_ONLY`, `BEXIO_ALLOW_TOOLS`, `BEXIO_DENY_TOOLS` and OAuth token refresh
+  (`BEXIO_OAUTH_*`) from #37.
+- `scripts/oauth-login.mjs`: authorization code flow with PKCE that writes the token file
+  for `BEXIO_OAUTH_TOKEN_FILE` (Node built-ins only).
+- Live test scripts (`src/scripts/live/`): read-only run, targeted checks and two write runs
+  that refuse to start unless the token belongs to the named test company.
+- `THIRD_PARTY_NOTICES.txt`: licenses of the bundled dependencies, shipped in the `.mcpb`.
+
+### Changed
+- Maintained by Akrodyn GmbH; repository, issues and releases at
+  `github.com/AkroBJ/bexio-mcp-server`. The original author is credited in README and
+  `package.json`.
+- **npm package renamed to `@akrodyn/bexio-mcp-server`** (was `@promptpartner/bexio-mcp-server`,
+  which keeps the original project's releases). Update `npx` commands and Claude Desktop
+  configs; MCP registry name `io.github.AkroBJ/bexio-mcp-server`.
+- The `.mcpb` contains only the bundled server, the UI panels, README, LICENSE and the
+  third-party notices (stale unbundled files were shipped before).
 
 ### Fixed
 - MCP App panels (found in a live render test): the invoice preview showed `total_gross`
@@ -99,14 +132,9 @@ test evidence: `docs/AB-TEST-REPORT.md`.
   back to the list on 404/405.
 - `list_contacts` described contact types the wrong way round.
 
-### Added
-- `revert_bill_to_draft` (#31), `get_project_timesheets`, `delete_tax`, `list_taxes` filters,
-  `list_timesheets` `order_by`, `list_contact_relations` pagination, `page` on v4 lists.
-- `BEXIO_READ_ONLY`, `BEXIO_ALLOW_TOOLS`, `BEXIO_DENY_TOOLS` and OAuth token refresh
-  (`BEXIO_OAUTH_*`) from #37.
+### From upstream pull requests #31–#37 (merged here, not released upstream)
 
-
-### Fixed — four reference tools always returned 404
+#### Fixed — four reference tools always returned 404
 `list_contact_sectors` and `search_contact_sectors` called `/contact_sector`,
 `list_task_priorities` and `list_task_statuses` called `/task_priority` and `/task_status`,
 `list_document_settings` called `/document_setting`. bexio names these resources
@@ -114,11 +142,11 @@ test evidence: `docs/AB-TEST-REPORT.md`.
 those names (verified live). bexio has no `GET /contact_branch/{id}`, so
 `get_contact_sector` now picks the sector from the list.
 
-### Fixed — `create_task` dropped priority and status
+#### Fixed — `create_task` dropped priority and status
 The tool sent `task_priority_id` / `task_status_id`, which bexio ignores. It now sends
 bexio's `todo_priority_id` / `todo_status_id`; the tool parameters keep their names.
 
-### Added — receipts on manual entries, file search, usage and preview
+#### Added — receipts on manual entries, file search, usage and preview
 bexio's v3.0 API attaches receipts to manual entries, but the server had no tools for it.
 New tools:
 - `attach_file_to_manual_entry`: upload a receipt (from a local `file_path` or base64) and
@@ -134,7 +162,7 @@ compound entries; the tools take the line as `line_id` (from `get_manual_entry`
 base64 content bexio includes; `download_file` fetches it. `upload_file` and
 `attach_file_to_manual_entry` share the local-file reading (`shared/upload-source.ts`).
 
-### Added — booking expenses, duplicating, document numbers, v4.0 bank payments
+#### Added — booking expenses, duplicating, document numbers, v4.0 bank payments
 - `book_expense` (DRAFT -> DONE) and `revert_expense_to_draft` (DONE -> DRAFT): expenses
   could be created but not booked.
 - `duplicate_expense`, `duplicate_bill` (bexio's DUPLICATE action).
@@ -146,13 +174,13 @@ base64 content bexio includes; `download_file` fetches it. `upload_file` and
   endpoints deprecated on 2025-09-19; `create_iban_payment` and `create_qr_payment` stay
   and point to the new tool in their descriptions.
 
-### Fixed — `get_employee_payslip_pdf` always failed with 415
+#### Fixed — `get_employee_payslip_pdf` always failed with 415
 The tool sent `Accept: application/pdf`; bexio requires `Accept: application/json` on the
 paystub endpoints, even though the response is a PDF. It now also uses
 `paystub-pdf-download`, which returns the PDF itself; `paystub-pdf` was deprecated on
 2026-05-26 and returns JSON. The tool's output is unchanged.
 
-### Added — accounting years, reference data searches, edits of countries, units, timesheets and milestones
+#### Added — accounting years, reference data searches, edits of countries, units, timesheets and milestones
 - `get_business_year`, `get_vat_period`, `create_calendar_year`, `search_calendar_years`
 - `get_company_profile` takes an optional `profile_id` (one profile instead of the list)
 - `search_countries`, `search_languages`, `search_units`, `search_payment_types`,
@@ -163,8 +191,8 @@ paystub endpoints, even though the response is a PDF. It now also uses
 bexio's edit endpoints reject a payload without the resource's required fields, even for
 a partial edit. `update_country`, `update_timesheet` and `update_milestone` read the
 current record and fill those fields (`shared/merge.ts` `withRequiredFields`), so callers
-send only what changes. Deleting a tax (`DELETE /3.0/taxes/{id}`) is left out on purpose:
-a deleted tax cannot be restored.
+send only what changes. (`delete_tax` was added later in this release; it is a destructive
+tool and can be refused with `BEXIO_DENY_TOOLS`.)
 
 ## [2.6.2] - 2026-09-27
 
@@ -500,7 +528,7 @@ Initial implementation by [Sebastian Bryner](https://www.linkedin.com/in/sebasti
 - MCP SDK 0.5.0 integration
 - Basic Bexio API client
 
-[unreleased]: https://github.com/promptpartner/bexio-mcp-server/compare/v2.2.0...HEAD
+[3.0.0]: https://github.com/AkroBJ/bexio-mcp-server/releases/tag/v3.0.0
 [2.2.0]: https://github.com/promptpartner/bexio-mcp-server/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/promptpartner/bexio-mcp-server/compare/v2.0.11...v2.1.0
 [2.0.11]: https://github.com/promptpartner/bexio-mcp-server/compare/v2.0.10...v2.0.11

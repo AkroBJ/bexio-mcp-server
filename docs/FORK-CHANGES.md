@@ -209,10 +209,15 @@ refresh token rotated and written back (mode 600), `get_company_profile`, `show_
 | `BEXIO_HTTP_BODY_LIMIT` | 26214400 | HTTP request body limit (bytes) |
 | `BEXIO_LOG_LEVEL` | info | `debug` logs request parameters |
 
-## Before a release
+## Release 3.0.0
 
-- Version is still 2.6.2. Given the breaking changes (Node 20, HTTP defaults, removed
-  tools) a major bump (3.0.0) is appropriate: `package.json`, `manifest.json`,
-  `server.json` and `src/version.ts` must move together (`version.test.ts` checks it).
-- Run the `src/scripts/verify-*.mjs` scripts against a bexio test company, especially for
-  the new 404/405 fallbacks and the booked-bill update.
+Version 3.0.0 in `src/package.json`, `src/package-lock.json`, `manifest.json`, `server.json`,
+`src/version.ts`. npm package `@akrodyn/bexio-mcp-server`, MCP registry name
+`io.github.AkroBJ/bexio-mcp-server`. Release notes: `docs/releases/v3.0.0.md`; steps:
+`docs/RELEASING.md`.
+
+## Before the next release
+
+- Run the live scripts in `src/scripts/live/` against the test company (never the production
+  company for writes) and the `src/scripts/verify-*.mjs` scripts.
+- Steps: `docs/RELEASING.md`.

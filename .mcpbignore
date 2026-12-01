@@ -50,3 +50,7 @@ nul
 # OAuth token file
 .bexio-oauth*.json
 src/.bexio-oauth*.json
+
+# Release output
+*.mcpb
+SHA256SUMS.txt

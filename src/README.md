@@ -21,7 +21,7 @@ Updating from 2.6.1 or older? Re-enter your token if Claude Desktop asks for it.
 ### Option 2: npm
 
 ```bash
-npx @promptpartner/bexio-mcp-server
+npx @akrodyn/bexio-mcp-server
 ```
 
 Or add it to Claude Desktop manually. Requires [Node.js](https://nodejs.org/) (LTS). In Claude Desktop, open **Settings → Developer → Edit Config**
@@ -32,7 +32,7 @@ and add:
   "mcpServers": {
     "bexio": {
       "command": "npx",
-      "args": ["-y", "@promptpartner/bexio-mcp-server"],
+      "args": ["-y", "@akrodyn/bexio-mcp-server"],
       "env": {
         "BEXIO_API_TOKEN": "your-token-here"
       }
@@ -63,7 +63,7 @@ Start in HTTP mode for n8n or other HTTP-based MCP clients, with a bearer token:
 
 ```bash
 BEXIO_API_TOKEN=your-token BEXIO_HTTP_TOKEN=$(openssl rand -hex 32) \
-  npx @promptpartner/bexio-mcp-server --mode http --host 127.0.0.1 --port 8000
+  npx @akrodyn/bexio-mcp-server --mode http --host 127.0.0.1 --port 8000
 ```
 
 Clients then send `Authorization: Bearer <BEXIO_HTTP_TOKEN>` on every request (`GET /`,
@@ -165,7 +165,7 @@ This MCP server provides **347 tools** across all Bexio domains:
 ## Command Line Options
 
 ```bash
-npx @promptpartner/bexio-mcp-server [options]
+npx @akrodyn/bexio-mcp-server [options]
 
 Options:
   --mode <stdio|http>  Transport mode (default: stdio)

@@ -11,8 +11,8 @@
 | | A | B |
 |---|---|---|
 | Test files | 19 | 35 |
-| Tests | 132 | 602 |
-| Passing | 132 | 602 |
+| Tests | 132 | 607 |
+| Passing | 132 | 607 |
 | `tsc --noEmit` | clean | clean |
 | `npm run build` (+ 3 single-file UI panels) | ok | ok |
 | `scripts/check-tools.mjs` | pass | pass |
