@@ -4,6 +4,12 @@
  *
  *   cd src && node scripts/oauth-login.mjs            # read-only scopes (default)
  *   cd src && node scripts/oauth-login.mjs --write    # read + write scopes
+ *   cd src && BEXIO_OAUTH_TOKEN_FILE=.bexio-oauth-test.json node scripts/oauth-login.mjs --write
+ *                                                     # separate token, e.g. for a test company
+ *
+ * A token belongs to ONE bexio company: the one shown on bexio's consent page ("Zugriff auf
+ * die Firma ..."). Switch to the right company in bexio before running this, and check
+ * that line before you allow access.
  *
  * Needs BEXIO_OAUTH_CLIENT_ID and BEXIO_OAUTH_CLIENT_SECRET (environment or src/.env)
  * of an app on developer.bexio.com whose allowed redirect URL is
@@ -56,6 +62,7 @@ const WRITE = [
   "kb_article_order_edit", "kb_bill_edit", "kb_expense_edit", "kb_credit_voucher_edit", "article_edit",
   "project_edit", "monitoring_edit", "note_edit", "task_edit", "bank_account_edit", "bank_payment_edit",
   "payroll_employee_edit", "payroll_absence_edit", "stock_edit", "lead_edit",
+  "bill_banking_payment_edit",
 ];
 const scopes = process.argv.includes("--write") ? [...READ, ...WRITE] : READ;
 

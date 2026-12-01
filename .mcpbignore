@@ -48,5 +48,5 @@ docs
 nul
 
 # OAuth token file
-.bexio-oauth.json
-src/.bexio-oauth.json
+.bexio-oauth*.json
+src/.bexio-oauth*.json

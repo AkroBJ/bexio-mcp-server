@@ -24,5 +24,5 @@ src/.env
 .vscode/
 
 # OAuth token file (scripts/oauth-login.mjs)
-src/.bexio-oauth.json
-.bexio-oauth.json
+src/.bexio-oauth*.json
+.bexio-oauth*.json
