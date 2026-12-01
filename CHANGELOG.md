@@ -37,6 +37,12 @@ test evidence: `docs/AB-TEST-REPORT.md`.
 - Dependencies: npm audit 29 findings (5 critical) -> 1 low dev-only (fastify 5, zod 4,
   MCP SDK 1.32, axios 1.21, vitest 5, vite 7).
 
+### Added
+- Claude Desktop extension: OAuth as an alternative to the Personal Access Token. New
+  settings *OAuth token file*, *OAuth client ID*, *OAuth client secret* (keychain); the PAT
+  field is now optional. Startup names a missing token file or missing client credentials
+  instead of failing an hour later or reporting "BEXIO_API_TOKEN is required".
+
 ### Fixed
 - MCP App panels (found in a live render test): the invoice preview showed `total_gross`
   (without VAT on net prices), quantities as "4.000000", raw HTML in position texts and a

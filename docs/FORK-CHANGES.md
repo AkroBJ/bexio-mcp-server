@@ -187,6 +187,17 @@ due this week). `ui-resources.ts`/`server.ts`: panels resolve the active company
 call. `scripts/bundle-mcpb.js`: the bundle keeps only `index.js`, `index.mjs`, `package.json`
 and `ui/`. Tests: `ui-panels.test.ts` (4).
 
+## Step 16: OAuth in the Claude Desktop extension
+
+The server already refreshed OAuth tokens (`BEXIO_OAUTH_*`), but `manifest.json` only offered
+a PAT, so the extension could not use OAuth. Added `oauth_token_file` (file picker),
+`oauth_client_id`, `oauth_client_secret` (sensitive) and made `api_token` optional.
+`oauth-refresh.ts`: `oauthSetupProblem()` checked at startup in `index.ts`. Verified on the
+Mac with the packed `.mcpb` and the TestFirmaMPC token file: started like Claude Desktop does
+(stdio, env from the manifest), access token deliberately invalid, first call refreshed,
+refresh token rotated and written back (mode 600), `get_company_profile`, `show_dashboard`,
+`list_contacts` ok. Tests: 5 in `oauth-refresh.test.ts`.
+
 ## New environment variables
 
 | Variable | Default | Purpose |

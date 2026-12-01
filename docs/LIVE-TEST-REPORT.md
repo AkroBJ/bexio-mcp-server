@@ -177,6 +177,13 @@ afterwards.
 
 Verified: draft invoice gives dashboard 0 open; after `issue_invoice` 1 open, CHF 827.50.
 
+**OAuth in the extension:** the packed `.mcpb` was started on the Mac the way Claude Desktop
+starts it (stdio, env from `manifest.json`), with only the OAuth settings and a copy of the
+TestFirmaMPC token file whose access token was made invalid. The first call got a 401, the
+server refreshed (refresh token rotated, file rewritten with mode 600) and replayed it:
+`get_company_profile` = TestFirmaMPC, `show_dashboard` and `list_contacts` ok. A missing
+client secret and a wrong token file path are reported at startup.
+
 Not testable from here: the installation in Claude Desktop itself (double-click on the
 `.mcpb`, entering the token, rendering inside Claude's panel host). That needs the user's Mac.
 

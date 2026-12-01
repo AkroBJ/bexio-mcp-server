@@ -65,6 +65,23 @@ function read(): StoredTokens | null {
   }
 }
 
+/**
+ * What is wrong with an OAuth setup, checked once at startup. A token file that
+ * cannot be read would otherwise surface as "BEXIO_API_TOKEN is required", and
+ * missing client credentials only an hour later, when the first refresh fails.
+ * Returns undefined when OAuth is not configured or the setup is complete.
+ */
+export function oauthSetupProblem(): string | undefined {
+  const { tokenFile, clientId, clientSecret } = settings();
+  if (!tokenFile) return undefined;
+  if (!existsSync(tokenFile)) return `BEXIO_OAUTH_TOKEN_FILE does not exist: ${tokenFile}`;
+  if (!read()) return `BEXIO_OAUTH_TOKEN_FILE holds no access_token: ${tokenFile}`;
+  if (!clientId || !clientSecret) {
+    return "BEXIO_OAUTH_TOKEN_FILE is set but BEXIO_OAUTH_CLIENT_ID / BEXIO_OAUTH_CLIENT_SECRET are missing: the access token expires within the hour and cannot be refreshed.";
+  }
+  return undefined;
+}
+
 /** The access token on disk, for use at startup in place of BEXIO_API_TOKEN. */
 export function storedAccessToken(): string | undefined {
   return read()?.access_token;

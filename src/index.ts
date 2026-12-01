@@ -17,6 +17,7 @@
 import { logger, silenceLogger } from "./logger.js";
 import { parseCompanyTokens, companyManager } from "./company-manager.js";
 import { setTransportMode } from "./shared/path-guard.js";
+import { oauthSetupProblem } from "./oauth-refresh.js";
 
 // #18: when a stdio stream's reader is gone, writes fail with EPIPE (EIO on a dead
 // TTY). Logging that error goes to the same dead stderr and fails again, forever.
@@ -115,11 +116,16 @@ async function main(): Promise<void> {
   // v2.5.0: one or many companies. Single BEXIO_API_TOKEN → one company ("default");
   // BEXIO_API_TOKENS → multiple, switchable via the select_company tool.
   const tokens = parseCompanyTokens(process.env);
+  const oauthProblem = oauthSetupProblem();
+  if (oauthProblem) logger.error(oauthProblem);
   if (tokens.length === 0) {
-    logger.error("BEXIO_API_TOKEN (or BEXIO_API_TOKENS) environment variable is required");
-    logger.error("Set it in your .env file or environment");
+    logger.error(
+      "No credentials: set BEXIO_API_TOKEN (Personal Access Token), BEXIO_API_TOKENS, or BEXIO_OAUTH_TOKEN_FILE with BEXIO_OAUTH_CLIENT_ID / BEXIO_OAUTH_CLIENT_SECRET"
+    );
+    logger.error("Set it in your .env file, the environment, or the Claude Desktop extension settings");
     process.exit(1);
   }
+  if (!oauthProblem && tokens.some((t) => t.oauth)) logger.info("Authenticating with OAuth (token refreshed automatically)");
   logger.info(`Using Bexio API base URL: ${BEXIO_BASE_URL}`);
 
   companyManager.init({

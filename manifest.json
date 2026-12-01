@@ -30,6 +30,9 @@
       ],
       "env": {
         "BEXIO_API_TOKEN": "${user_config.api_token}",
+        "BEXIO_OAUTH_TOKEN_FILE": "${user_config.oauth_token_file}",
+        "BEXIO_OAUTH_CLIENT_ID": "${user_config.oauth_client_id}",
+        "BEXIO_OAUTH_CLIENT_SECRET": "${user_config.oauth_client_secret}",
         "BEXIO_API_TOKENS": "${user_config.additional_tokens}",
         "BEXIO_DEFAULT_COMPANY": "${user_config.default_company}",
         "BEXIO_BASE_URL": "${user_config.base_url}",
@@ -41,9 +44,32 @@
   "user_config": {
     "api_token": {
       "type": "string",
-      "title": "Bexio API Token",
-      "description": "Your Bexio API token (the primary company). Get it from Bexio > Settings > API Tokens. Required for authentication.",
-      "required": true,
+      "title": "Bexio API Token (Personal Access Token)",
+      "description": "Personal Access Token of the primary company (Bexio > Settings > API Tokens). Leave empty when you use OAuth below: a PAT always has full access, OAuth only the scopes you granted.",
+      "required": false,
+      "sensitive": true,
+      "default": ""
+    },
+    "oauth_token_file": {
+      "type": "file",
+      "title": "OAuth token file (optional)",
+      "description": "Use OAuth instead of a PAT: the JSON file written by `node scripts/oauth-login.mjs` ({access_token, refresh_token}). The server refreshes the token hourly and writes the new tokens back to this file, so it must stay writable. Needs client ID and secret below.",
+      "required": false,
+      "default": ""
+    },
+    "oauth_client_id": {
+      "type": "string",
+      "title": "OAuth client ID (with token file)",
+      "description": "Client ID of your app on developer.bexio.com (the app that issued the token file).",
+      "required": false,
+      "default": ""
+    },
+    "oauth_client_secret": {
+      "type": "string",
+      "title": "OAuth client secret (with token file)",
+      "description": "Client secret of that app. Stored in the OS keychain.",
+      "required": false,
+      "default": "",
       "sensitive": true
     },
     "additional_tokens": {

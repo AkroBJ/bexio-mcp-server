@@ -26,7 +26,14 @@ Manage invoices, contacts, projects, time tracking, and 300+ more tools through 
 2. Install it in Claude Desktop, either way works:
    - **Double-click** the `.mcpb` file (or drag it onto the Claude Desktop window), or
    - go to **Settings → Extensions → Advanced settings**, and under **Extension Developer** click **Install Extension…** and select the file
-3. Enter your Bexio API token when prompted. It is stored in your operating system's keychain.
+3. Authenticate, either way:
+   - **Personal Access Token:** paste it into *Bexio API Token*. Simple, but a PAT always has full access.
+   - **OAuth (only the scopes you grant):** run `node scripts/oauth-login.mjs` once (see
+     [OAuth Tokens](#oauth-tokens--refreshed-automatically)), leave *Bexio API Token* empty, choose the
+     written token file under *OAuth token file* and enter your app's client ID and secret. The server
+     refreshes the token hourly and writes it back to that file.
+
+   Tokens and the client secret are stored in your operating system's keychain.
 4. Optional: switch on **Interactive panels** in the extension's settings for invoice previews, contact cards and a dashboard.
 
 No Node.js installation is needed: Claude Desktop runs extensions with its built-in Node.js.
@@ -335,7 +342,9 @@ cd src && node scripts/oauth-login.mjs --write  # read + write scopes
 It opens bexio's login, receives the redirect on localhost (state + PKCE) and
 writes `src/.bexio-oauth.json` (mode 600, git-ignored).
 
-Point the server at the file your authorization flow wrote:
+Point the server at the file your authorization flow wrote. In the Claude Desktop
+extension these are the fields *OAuth token file*, *OAuth client ID* and *OAuth client
+secret*; elsewhere set the environment:
 
 ```bash
 BEXIO_OAUTH_TOKEN_FILE=/path/to/tokens.json   # { "access_token": "...", "refresh_token": "..." }

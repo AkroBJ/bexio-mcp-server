@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { BexioClient } from "./bexio-client.js";
 import { parseCompanyTokens } from "./company-manager.js";
-import { refreshConfigured } from "./oauth-refresh.js";
+import { refreshConfigured, oauthSetupProblem } from "./oauth-refresh.js";
 
 const ENV_KEYS = [
   "BEXIO_OAUTH_TOKEN_FILE",
@@ -67,6 +67,43 @@ describe("OAuth refresh settings", () => {
       { label: "Acme", token: "pat-acme" },
       { label: "default", token: "old-access", oauth: true },
     ]);
+  });
+});
+
+describe("OAuth setup check at startup (Claude Desktop extension settings)", () => {
+  it("is quiet when OAuth is complete or not configured", () => {
+    expect(oauthSetupProblem()).toBeUndefined();
+    delete process.env["BEXIO_OAUTH_TOKEN_FILE"];
+    expect(oauthSetupProblem()).toBeUndefined();
+  });
+
+  it("an empty extension field counts as not configured", () => {
+    process.env["BEXIO_OAUTH_TOKEN_FILE"] = "  ";
+    expect(oauthSetupProblem()).toBeUndefined();
+  });
+
+  it("names a missing file instead of 'BEXIO_API_TOKEN is required'", () => {
+    process.env["BEXIO_OAUTH_TOKEN_FILE"] = tokenFile + ".missing";
+    expect(oauthSetupProblem()).toMatch(/does not exist/);
+  });
+
+  it("warns at startup, not an hour later, when client id or secret is missing", () => {
+    process.env["BEXIO_OAUTH_CLIENT_ID"] = "";
+    expect(oauthSetupProblem()).toMatch(/CLIENT_ID.*missing/);
+  });
+});
+
+describe("manifest maps the OAuth settings to the server's env", () => {
+  it("exposes token file, client id and a keychain-stored secret; PAT optional", async () => {
+    const { readFileSync: rf } = await import("node:fs");
+    const m = JSON.parse(rf(new URL("../manifest.json", import.meta.url), "utf8"));
+    const env = m.server.mcp_config.env;
+    expect(env.BEXIO_OAUTH_TOKEN_FILE).toBe("${user_config.oauth_token_file}");
+    expect(env.BEXIO_OAUTH_CLIENT_ID).toBe("${user_config.oauth_client_id}");
+    expect(env.BEXIO_OAUTH_CLIENT_SECRET).toBe("${user_config.oauth_client_secret}");
+    expect(m.user_config.oauth_token_file.type).toBe("file");
+    expect(m.user_config.oauth_client_secret.sensitive).toBe(true);
+    expect(m.user_config.api_token.required).toBe(false);
   });
 });
 
