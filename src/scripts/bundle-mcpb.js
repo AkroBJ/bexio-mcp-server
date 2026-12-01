@@ -43,34 +43,13 @@ fs.writeFileSync(path.join(distDir, 'index.js'), wrapper);
 
 // Keep package.json type:module for the wrapper
 
-// Clean up files that are now bundled (keep UI files)
-const filesToRemove = [
-  'server.js',
-  'bexio-client.js',
-  'logger.js',
-  'ui-resources.js',
-  'vite.config.js'
-];
-
-const dirsToRemove = [
-  'shared',
-  'tools',
-  'transports',
-  'types'
-];
-
-for (const file of filesToRemove) {
-  const filePath = path.join(distDir, file);
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-  }
-}
-
-for (const dir of dirsToRemove) {
-  const dirPath = path.join(distDir, dir);
-  if (fs.existsSync(dirPath)) {
-    fs.rmSync(dirPath, { recursive: true });
-  }
+// Clean up everything the bundle already contains. Keep only the entry points, the
+// package.json (type: module) and the UI panels. A fixed list of file names went stale
+// as modules were added (company-manager.js, oauth-refresh.js, ... stayed in the .mcpb).
+const KEEP = new Set(['index.js', 'index.mjs', 'package.json', 'ui']);
+for (const entry of fs.readdirSync(distDir)) {
+  if (KEEP.has(entry)) continue;
+  fs.rmSync(path.join(distDir, entry), { recursive: true, force: true });
 }
 
 console.log('Bundled for MCPB (dependencies included in index.js)');
