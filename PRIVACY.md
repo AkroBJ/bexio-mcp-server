@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**@promptpartner/bexio-mcp-server**
+**bexio-mcp-server (Akrodyn edition)**
 
 Last updated: February 2, 2026
 
@@ -40,7 +40,7 @@ This data is processed according to [Bexio's Privacy Policy](https://www.bexio.c
 
 This server is open source software licensed under the MIT License. You can review the complete source code at:
 
-https://github.com/promptpartner/bexio-mcp-server
+https://github.com/AkroBJ/bexio-mcp-server
 
 ## Third-Party Services
 
@@ -59,8 +59,8 @@ Since this server does not store personal data, data subject requests (access, d
 
 For questions about this privacy policy or the MCP server:
 
-- **GitHub Issues**: https://github.com/promptpartner/bexio-mcp-server/issues
-- **Email**: lukas@promptpartner.ai
+- **GitHub Issues**: https://github.com/AkroBJ/bexio-mcp-server/issues
+- **Email**: info@akrodyn.com
 
 ## Changes
 

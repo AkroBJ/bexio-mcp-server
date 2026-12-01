@@ -2,7 +2,7 @@
   "name": "@promptpartner/bexio-mcp-server",
   "version": "2.6.2",
   "mcpName": "io.github.PromptPartner/bexio-mcp-server",
-  "description": "Complete Swiss accounting integration for Bexio via MCP. Works with Claude Desktop, n8n, and any MCP client. 347 tools for invoices, contacts, projects, time tracking, account balances and more.",
+  "description": "Swiss accounting integration for bexio via MCP, maintained by Akrodyn GmbH. Based on Lukas Hertig's original, upgraded to run stable and extended. 347 tools, tested against the live bexio API.",
   "main": "dist/index.js",
   "type": "module",
   "bin": {
@@ -31,17 +31,17 @@
     "prepublishOnly": "npm run build"
   },
   "author": {
-    "name": "Lukas Hertig",
-    "email": "lukas@promptpartner.ai",
-    "url": "https://promptpartner.ai"
+    "name": "Akrodyn GmbH",
+    "email": "info@akrodyn.com",
+    "url": "https://akrodyn.com"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/promptpartner/bexio-mcp-server.git"
+    "url": "git+https://github.com/AkroBJ/bexio-mcp-server.git"
   },
-  "homepage": "https://github.com/promptpartner/bexio-mcp-server#readme",
+  "homepage": "https://github.com/AkroBJ/bexio-mcp-server#readme",
   "bugs": {
-    "url": "https://github.com/promptpartner/bexio-mcp-server/issues"
+    "url": "https://github.com/AkroBJ/bexio-mcp-server/issues"
   },
   "keywords": [
     "mcp",
@@ -83,5 +83,12 @@
   "funding": {
     "type": "buymeacoffee",
     "url": "https://buymeacoffee.com/lukashertig"
-  }
+  },
+  "contributors": [
+    {
+      "name": "Lukas Hertig",
+      "email": "lukas@promptpartner.ai",
+      "url": "https://promptpartner.ai"
+    }
+  ]
 }

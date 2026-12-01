@@ -31,7 +31,7 @@ describe("manifest.json", () => {
 
   it("carries the listing metadata the directory shows", () => {
     expect(manifest.display_name).toBeTruthy();
-    expect(manifest.repository?.url).toMatch(/github\.com\/PromptPartner\/bexio-mcp-server/);
+    expect(manifest.repository?.url).toMatch(/github\.com\/AkroBJ\/bexio-mcp-server/);
     expect(manifest.support).toMatch(/^https:\/\//);
   });
 });

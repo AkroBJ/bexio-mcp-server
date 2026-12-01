@@ -1,14 +1,14 @@
-# Bexio MCP Server
+# bexio MCP Server (Akrodyn edition)
 
 MCP server that connects Claude Desktop to [Bexio](https://www.bexio.com/), the Swiss accounting platform. 347 tools for invoices, contacts, projects, time tracking, banking, account balances, and more.
 
-> **Early Release** — Functional and tested, but under active development. [Report issues here.](https://github.com/PromptPartner/bexio-mcp-server/issues)
+> **Akrodyn edition.** Maintained by [Akrodyn GmbH](https://akrodyn.com). Built on [bexio-mcp-server](https://github.com/PromptPartner/bexio-mcp-server) by Lukas Hertig: the original was upgraded and now runs stable (security hardening, tools tested against the live bexio API and the bugs found there fixed) and its functionality was extended (OAuth in Claude Desktop, sending, copying and payment workflows, alignment with docs.bexio.com). Full list: [docs/FORK-CHANGES.md](docs/FORK-CHANGES.md).
 
 ## Install
 
 ### Option 1: Download Extension (Recommended)
 
-1. Download the latest `.mcpb` file from [GitHub Releases](https://github.com/PromptPartner/bexio-mcp-server/releases/latest)
+1. Download the latest `.mcpb` file from [GitHub Releases](https://github.com/AkroBJ/bexio-mcp-server/releases/latest)
 2. Install it in Claude Desktop, either way works:
    - **Double-click** the `.mcpb` file (or drag it onto the Claude Desktop window), or
    - go to **Settings → Extensions → Advanced settings**, and under **Extension Developer** click **Install Extension…** and select the file
@@ -51,7 +51,7 @@ text; the extension (Option A) stores it in the keychain instead.
 ### Option 3: Build from Source
 
 ```bash
-git clone https://github.com/PromptPartner/bexio-mcp-server
+git clone https://github.com/AkroBJ/bexio-mcp-server
 cd bexio-mcp-server/src
 npm install && npm run build
 BEXIO_API_TOKEN=your-token node dist/index.js
@@ -202,12 +202,12 @@ Your data is processed according to [Bexio's Privacy Policy](https://www.bexio.c
 
 ## Support
 
-- **Issues & Bug Reports:** [GitHub Issues](https://github.com/PromptPartner/bexio-mcp-server/issues)
-- **Email:** lukas@promptpartner.ai
+- **Issues & Bug Reports:** [GitHub Issues](https://github.com/AkroBJ/bexio-mcp-server/issues)
+- **Email:** info@akrodyn.com
 
-## Support the Project
+## Support the Original Author
 
-If this project saves you time or helps your business, consider buying me a coffee! ☕
+If this project saves you time or helps your business, consider buying Lukas Hertig, the original author, a coffee! ☕
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?style=flat&logo=buy-me-a-coffee)](https://buymeacoffee.com/lukashertig)
 
@@ -215,7 +215,9 @@ Your support helps keep this project maintained and improved!
 
 ## Author
 
-Created by [Lukas Hertig](https://linkedin.com/in/lukashertig) from [PromptPartner.ai](https://promptpartner.ai)
+Maintained by [Akrodyn GmbH](https://akrodyn.com): upgraded to run stable and extended.
+
+Original v2 created by [Lukas Hertig](https://linkedin.com/in/lukashertig) from [PromptPartner.ai](https://promptpartner.ai).
 
 ## Acknowledgments
 
@@ -235,4 +237,5 @@ MIT - See [LICENSE](LICENSE) for details.
 
 - [Bexio API Documentation](https://docs.bexio.com/)
 - [MCP Protocol Specification](https://modelcontextprotocol.io/)
-- [PromptPartner.ai](https://promptpartner.ai)
+- [Akrodyn GmbH](https://akrodyn.com)
+- [Original project by PromptPartner.ai](https://github.com/PromptPartner/bexio-mcp-server)

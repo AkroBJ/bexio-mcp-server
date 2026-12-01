@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.PromptPartner/bexio-mcp-server",
-  "description": "Swiss accounting integration for Bexio. 347 tools: invoices, contacts, projects, account balances",
+  "description": "Swiss accounting for bexio via MCP. 347 tools, tested on the live API. By Akrodyn GmbH.",
   "repository": {
-    "url": "https://github.com/promptpartner/bexio-mcp-server",
+    "url": "https://github.com/AkroBJ/bexio-mcp-server",
     "source": "github"
   },
   "version": "2.6.2",
