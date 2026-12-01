@@ -91,12 +91,18 @@ function makePositionHandlers(posKey: string): Record<string, HandlerFn> {
       const { document_type, document_id, position_id, position_data } =
         EditPositionParamsSchema.parse(args);
       const docType = DOCUMENT_TYPE_MAP[document_type];
+      // The article of an item position cannot be changed: bexio rejects article_id on
+      // edit ("Widget schema does not include ... article_id", verified live).
+      const data =
+        posKey === "item" && position_data && "article_id" in position_data
+          ? Object.fromEntries(Object.entries(position_data).filter(([k]) => k !== "article_id"))
+          : position_data;
       return client.editPosition(
         docType,
         document_id,
         POSITION_TYPE_MAP[posKey],
         position_id,
-        position_data,
+        data,
       );
     },
 

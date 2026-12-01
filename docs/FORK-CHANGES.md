@@ -166,6 +166,13 @@ address), `create_item`/`edit_item` (`tax_id`); removed `create_account`,
 
 ---
 
+## Step 14: Live write test part 2 (sending, reminders, workflows)
+
+`live-write-2.mts`, 92/92 executed steps ok in TestFirmaMPC. Fixed: `send_invoice`,
+`send_quote`, `send_reminder` (never worked: no body), `copy_invoice`, `copy_quote`
+(`contact_id`), `update_manual_entry`, `update_expense` (merge for full-replace PUT),
+`edit_item_position` (`article_id`), `create_calendar_year` (VAT defaults).
+
 ## New environment variables
 
 | Variable | Default | Purpose |

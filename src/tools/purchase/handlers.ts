@@ -189,7 +189,15 @@ export const handlers: Record<string, HandlerFn> = {
 
   update_expense: async (client, args) => {
     const { expense_id, expense_data } = UpdateExpenseParamsSchema.parse(args);
-    return client.updateExpense(expense_id, expense_data);
+    // bexio's PUT replaces the expense: a partial body was rejected with "paidOn,
+    // currencyCode, attachmentIds must not be null" (verified live). Merge onto the
+    // current expense, sending only writable fields.
+    const current = (await client.getExpense(expense_id)) as Record<string, unknown> | null;
+    if (!current) throw McpError.notFound("Expense", expense_id);
+    const WRITABLE = ["paid_on", "currency_code", "supplier_id", "title", "bank_account_id", "booking_account_id", "amount", "tax_id", "exchange_rate", "base_currency_amount", "attachment_ids", "address"];
+    const base = Object.fromEntries(WRITABLE.filter((k) => current[k] !== undefined && current[k] !== null).map((k) => [k, current[k]]));
+    if (!Array.isArray(base.attachment_ids)) base.attachment_ids = [];
+    return client.updateExpense(expense_id, { ...base, ...expense_data });
   },
 
   delete_expense: async (client, args) => {

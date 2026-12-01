@@ -3,6 +3,8 @@
  * Implements the logic for each quote tool.
  */
 
+import { copyBody } from "../../shared/copy-document.js";
+import { sendEmailBody } from "../../shared/send-email.js";
 import { BexioClient } from "../../bexio-client.js";
 import { withDefaultUserId } from "../../shared/current-user.js";
 import { McpError } from "../../shared/errors.js";
@@ -134,8 +136,9 @@ export const handlers: Record<string, HandlerFn> = {
   },
 
   send_quote: async (client, args) => {
-    const { quote_id } = SendQuoteParamsSchema.parse(args);
-    return client.sendQuote(quote_id);
+    const { quote_id, ...email } = SendQuoteParamsSchema.parse(args);
+    const q = (await client.getQuote(quote_id)) as { title?: string; document_nr?: string } | null;
+    return client.sendQuote(quote_id, sendEmailBody(email, [q?.document_nr, q?.title].filter(Boolean).join(" ") || "Quote"));
   },
 
   create_order_from_quote: async (client, args) => {
@@ -200,7 +203,9 @@ export const handlers: Record<string, HandlerFn> = {
   },
 
   copy_quote: async (client, args) => {
-    const { quote_id } = CopyQuoteParamsSchema.parse(args);
-    return client.copyQuote(quote_id);
+    const { quote_id, ...overrides } = CopyQuoteParamsSchema.parse(args);
+    const original = (await client.getQuote(quote_id)) as { contact_id?: number; contact_sub_id?: number | null } | null;
+    if (!original) throw McpError.notFound("Quote", quote_id);
+    return client.copyQuote(quote_id, copyBody(original, overrides));
   },
 };

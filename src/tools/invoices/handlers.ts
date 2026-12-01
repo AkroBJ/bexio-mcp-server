@@ -3,6 +3,8 @@
  * Implements the logic for each invoice tool.
  */
 
+import { copyBody } from "../../shared/copy-document.js";
+import { sendEmailBody } from "../../shared/send-email.js";
 import { BexioClient } from "../../bexio-client.js";
 import { withDefaultUserId } from "../../shared/current-user.js";
 import { McpError } from "../../shared/errors.js";
@@ -138,13 +140,18 @@ export const handlers: Record<string, HandlerFn> = {
   },
 
   send_invoice: async (client, args) => {
-    const { invoice_id } = SendInvoiceParamsSchema.parse(args);
-    return client.sendInvoice(invoice_id);
+    const { invoice_id, ...email } = SendInvoiceParamsSchema.parse(args);
+    const inv = (await client.getInvoice(invoice_id)) as { title?: string; document_nr?: string } | null;
+    return client.sendInvoice(invoice_id, sendEmailBody(email, [inv?.document_nr, inv?.title].filter(Boolean).join(" ") || "Invoice"));
   },
 
   copy_invoice: async (client, args) => {
-    const { invoice_id } = CopyInvoiceParamsSchema.parse(args);
-    return client.copyInvoice(invoice_id);
+    const { invoice_id, ...overrides } = CopyInvoiceParamsSchema.parse(args);
+    // bexio's copy needs a body with contact_id (422 "missing data" without, verified
+    // live); default to the original's customer.
+    const original = (await client.getInvoice(invoice_id)) as { contact_id?: number; contact_sub_id?: number | null } | null;
+    if (!original) throw McpError.notFound("Invoice", invoice_id);
+    return client.copyInvoice(invoice_id, copyBody(original, overrides));
   },
 
   list_invoice_statuses: async (client, args) => {

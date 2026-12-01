@@ -3,6 +3,7 @@
  * Implements the logic for each reminder tool.
  */
 
+import { sendEmailBody } from "../../shared/send-email.js";
 import { BexioClient } from "../../bexio-client.js";
 import { McpError } from "../../shared/errors.js";
 import {
@@ -53,8 +54,8 @@ export const handlers: Record<string, HandlerFn> = {
   },
 
   send_reminder: async (client, args) => {
-    const { invoice_id, reminder_id } = SendReminderParamsSchema.parse(args);
-    return client.sendReminder(invoice_id, reminder_id);
+    const { invoice_id, reminder_id, ...email } = SendReminderParamsSchema.parse(args);
+    return client.sendReminder(invoice_id, reminder_id, sendEmailBody(email, "Payment reminder"));
   },
 
   search_reminders: async (client, _args) => {

@@ -51,6 +51,18 @@ test evidence: `docs/AB-TEST-REPORT.md`.
   PATCH/PUT despite its reference); `create_expense` needs `attachment_ids` (now `[]`) and,
   with a supplier, an address for booking (now filled from the supplier); `create_item` /
   `edit_item` sent `tax_id`, which bexio rejects (now `tax_income_id`).
+- **`send_invoice`, `send_quote`, `send_reminder` could never work:** they posted without the
+  body bexio requires. They now take `recipient_email` (required), `subject`, `message`
+  (bexio's `[Network Link]` placeholder is appended when missing), `mark_as_open`,
+  `attach_pdf`. Verified live.
+- `copy_invoice` / `copy_quote` posted without `contact_id` (422); the original's customer is
+  the default, `contact_id`, `contact_sub_id`, `is_valid_from`, `title` can be set.
+- `update_manual_entry` and `update_expense` sent partial bodies to bexio's full-replace PUT
+  (422/400); both now merge onto the current record.
+- `edit_item_position` failed when `article_id` was passed; it is dropped (not changeable).
+- `create_calendar_year` takes missing VAT settings from the latest year (bexio requires
+  `default_tax_income_id`) and documents that the business year must exist first.
+- `update_outgoing_payment` documents that bexio updates only IBAN/QR payments.
 - v4.0 bills, expenses and outgoing payments ignored `offset` (bexio pages with `page`):
   only the first page was reachable.
 - `update_bill` on a BOOKED bill: reverted to DRAFT, updated and re-booked (#30).

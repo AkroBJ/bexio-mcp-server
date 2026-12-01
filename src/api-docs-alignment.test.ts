@@ -189,3 +189,38 @@ describe("found in the live write test (TestFirmaMPC)", () => {
     for (const gone of ["create_account", "update_company_profile", "create_payment_type"]) expect(names).not.toContain(gone);
   });
 });
+
+describe("found in the live write test, part 2 (TestFirmaMPC)", () => {
+  it("send_invoice posts recipient, subject and a message with [Network Link]", async () => {
+    const { handlers: inv } = await import("./tools/invoices/handlers.js");
+    const { client, calls } = fake({ v2: (c) => (c.method === "GET" ? { id: 9, document_nr: "RE-9", title: "Test" } : {}) });
+    await inv.send_invoice(client, { invoice_id: 9, recipient_email: "a@b.ch", message: "Hallo" });
+    expect(calls.at(-1)).toMatchObject({ method: "POST", endpoint: "/kb_invoice/9/send", data: { recipient_email: "a@b.ch", subject: "RE-9 Test", message: "Hallo\n\n[Network Link]" } });
+  });
+
+  it("send tools require recipient_email", async () => {
+    const { handlers: q } = await import("./tools/quotes/handlers.js");
+    const { client } = fake();
+    await expect(q.send_quote(client, { quote_id: 1 })).rejects.toThrow();
+  });
+
+  it("copy_invoice sends contact_id from the original", async () => {
+    const { handlers: inv } = await import("./tools/invoices/handlers.js");
+    const { client, calls } = fake({ v2: (c) => (c.method === "GET" ? { id: 9, contact_id: 44, contact_sub_id: null } : { id: 10 }) });
+    await inv.copy_invoice(client, { invoice_id: 9 });
+    expect(calls.at(-1)).toMatchObject({ method: "POST", endpoint: "/kb_invoice/9/copy", data: { contact_id: 44 } });
+  });
+
+  it("update_expense merges onto the current expense", async () => {
+    const { client, calls } = fake({ v3: (c) => (c.method === "GET" ? { id: "e", paid_on: "2026-12-01", currency_code: "CHF", amount: 10, title: "a", attachment_ids: null } : {}) });
+    await purchase.update_expense(client, { expense_id: "e", expense_data: { title: "b" } });
+    expect(calls.at(-1)!.data).toEqual({ paid_on: "2026-12-01", currency_code: "CHF", amount: 10, title: "b", attachment_ids: [] });
+  });
+
+  it("edit_item_position drops article_id", async () => {
+    const { handlers: pos } = await import("./tools/positions/handlers.js");
+    const { client, calls } = fake({ v2: () => ({}) });
+    await pos.edit_item_position(client, { document_type: "invoice", document_id: 1, position_id: 2, position_data: { article_id: 5, amount: 3 } });
+    expect(calls[0]!.data).toEqual({ amount: "3.000000" });
+  });
+});

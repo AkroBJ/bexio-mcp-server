@@ -508,7 +508,7 @@ export const toolDefinitions: Tool[] = [
   {
     name: "create_calendar_year",
     description:
-      "Create a calendar year in bexio accounting (with its VAT settings). bexio creates the matching business year and VAT periods.",
+      "Create a calendar year in bexio accounting (with its VAT settings). Missing VAT settings are taken from the latest existing calendar year. bexio refuses it (fiscal_year_missing) until the business year (Geschäftsjahr) covering it exists, which the API cannot create: open the new business year in bexio first.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",

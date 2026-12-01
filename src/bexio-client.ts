@@ -937,8 +937,8 @@ export class BexioClient {
     return this.makeRequest("POST", `/kb_offer/${quoteId}/reject`);
   }
 
-  async sendQuote(quoteId: number): Promise<unknown> {
-    return this.makeRequest("POST", `/kb_offer/${quoteId}/send`);
+  async sendQuote(quoteId: number, body: Record<string, unknown>): Promise<unknown> {
+    return this.makeRequest("POST", `/kb_offer/${quoteId}/send`, undefined, body);
   }
 
   async createOrderFromQuote(quoteId: number): Promise<unknown> {
@@ -980,8 +980,8 @@ export class BexioClient {
     return { content: base64, content_type: "application/pdf", filename: `quote_${quoteId}.pdf` };
   }
 
-  async copyQuote(quoteId: number): Promise<unknown> {
-    return this.makeRequest("POST", `/kb_offer/${quoteId}/copy`);
+  async copyQuote(quoteId: number, body: Record<string, unknown>): Promise<unknown> {
+    return this.makeRequest("POST", `/kb_offer/${quoteId}/copy`, undefined, body);
   }
 
   // ===== INVOICES =====
@@ -1088,12 +1088,12 @@ export class BexioClient {
     return this.makeRequest("POST", `/kb_invoice/${invoiceId}/mark_as_sent`);
   }
 
-  async sendInvoice(invoiceId: number): Promise<unknown> {
-    return this.makeRequest("POST", `/kb_invoice/${invoiceId}/send`);
+  async sendInvoice(invoiceId: number, body: Record<string, unknown>): Promise<unknown> {
+    return this.makeRequest("POST", `/kb_invoice/${invoiceId}/send`, undefined, body);
   }
 
-  async copyInvoice(invoiceId: number): Promise<unknown> {
-    return this.makeRequest("POST", `/kb_invoice/${invoiceId}/copy`);
+  async copyInvoice(invoiceId: number, body: Record<string, unknown>): Promise<unknown> {
+    return this.makeRequest("POST", `/kb_invoice/${invoiceId}/copy`, undefined, body);
   }
 
   async editInvoice(invoiceId: number, invoiceData: Record<string, unknown>): Promise<unknown> {
@@ -1279,10 +1279,12 @@ export class BexioClient {
     );
   }
 
-  async sendReminder(invoiceId: number, reminderId: number): Promise<unknown> {
+  async sendReminder(invoiceId: number, reminderId: number, body: Record<string, unknown>): Promise<unknown> {
     return this.makeRequest(
       "POST",
-      `/kb_invoice/${invoiceId}/kb_reminder/${reminderId}/send`
+      `/kb_invoice/${invoiceId}/kb_reminder/${reminderId}/send`,
+      undefined,
+      body
     );
   }
 

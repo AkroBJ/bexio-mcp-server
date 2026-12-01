@@ -1,3 +1,4 @@
+import { SEND_EMAIL_JSON_PROPERTIES } from "../../shared/send-email.js";
 import { DOCUMENT_POSITION_JSON_SCHEMA } from "../../types/schemas/document-position.js";
 /**
  * Invoice tool definitions.
@@ -141,12 +142,12 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "send_invoice",
-    description: "Send an invoice",
+    description: "Send an invoice by email via bexio (the email contains a link to the invoice, optionally the PDF). Requires recipient_email.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
-      properties: { invoice_id: { type: "integer", description: "The invoice ID to send" } },
-      required: ["invoice_id"],
+      properties: { invoice_id: { type: "integer", description: "The invoice ID to send" }, ...SEND_EMAIL_JSON_PROPERTIES },
+      required: ["invoice_id", "recipient_email"],
     },
   },
   {
@@ -155,7 +156,13 @@ export const toolDefinitions: Tool[] = [
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
-      properties: { invoice_id: { type: "integer", description: "The invoice ID to copy" } },
+      properties: {
+        invoice_id: { type: "integer", description: "The invoice ID to copy" },
+        contact_id: { type: "integer", description: "Customer of the copy (default: the original's customer)" },
+        contact_sub_id: { type: "integer", description: "Contact person of the copy" },
+        is_valid_from: { type: "string", description: "Date of the copy, YYYY-MM-DD (default: today)" },
+        title: { type: "string", description: "Title of the copy (default: the original's title)" },
+      },
       required: ["invoice_id"],
     },
   },

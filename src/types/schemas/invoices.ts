@@ -3,6 +3,7 @@
  * Domain: Invoices (kb_invoice)
  */
 
+import { SendEmailShape } from "../../shared/send-email.js";
 import { z } from "zod";
 
 import { DocumentPositionSchema } from "./document-position.js";
@@ -144,12 +145,17 @@ export type MarkInvoiceAsSentParams = z.infer<
 
 export const SendInvoiceParamsSchema = z.object({
   invoice_id: z.number().int().positive(),
+  ...SendEmailShape,
 });
 
 export type SendInvoiceParams = z.infer<typeof SendInvoiceParamsSchema>;
 
 export const CopyInvoiceParamsSchema = z.object({
   invoice_id: z.number().int().positive(),
+  contact_id: z.number().int().positive().optional(),
+  contact_sub_id: z.number().int().positive().optional(),
+  is_valid_from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD").optional(),
+  title: z.string().optional(),
 });
 
 export type CopyInvoiceParams = z.infer<typeof CopyInvoiceParamsSchema>;

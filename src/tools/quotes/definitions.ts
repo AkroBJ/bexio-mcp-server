@@ -1,3 +1,4 @@
+import { SEND_EMAIL_JSON_PROPERTIES } from "../../shared/send-email.js";
 /**
  * Quote tool definitions.
  * Contains MCP tool metadata for quotes/offers domain.
@@ -155,7 +156,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "send_quote",
-    description: "Send a quote",
+    description: "Send a quote by email via bexio (link to the quote, optionally the PDF). Requires recipient_email.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -163,9 +164,8 @@ export const toolDefinitions: Tool[] = [
         quote_id: {
           type: "integer",
           description: "The ID of the quote to send",
-        },
-      },
-      required: ["quote_id"],
+        }, ...SEND_EMAIL_JSON_PROPERTIES },
+      required: ["quote_id", "recipient_email"],
     },
   },
   {
@@ -303,6 +303,10 @@ export const toolDefinitions: Tool[] = [
           type: "integer",
           description: "The ID of the quote to copy",
         },
+        contact_id: { type: "integer", description: "Customer of the copy (default: the original's customer)" },
+        contact_sub_id: { type: "integer", description: "Contact person of the copy" },
+        is_valid_from: { type: "string", description: "Date of the copy, YYYY-MM-DD (default: today)" },
+        title: { type: "string", description: "Title of the copy (default: the original's title)" },
       },
       required: ["quote_id"],
     },

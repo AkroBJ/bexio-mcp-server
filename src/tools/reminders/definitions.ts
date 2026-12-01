@@ -1,3 +1,4 @@
+import { SEND_EMAIL_JSON_PROPERTIES } from "../../shared/send-email.js";
 /**
  * Reminder tool definitions.
  * Contains MCP tool metadata for reminders/Mahnungen domain.
@@ -99,7 +100,7 @@ export const toolDefinitions: Tool[] = [
   },
   {
     name: "send_reminder",
-    description: "Send a reminder",
+    description: "Send a payment reminder by email via bexio. Requires recipient_email.",
     annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -111,9 +112,8 @@ export const toolDefinitions: Tool[] = [
         reminder_id: {
           type: "integer",
           description: "The ID of the reminder to send",
-        },
-      },
-      required: ["invoice_id", "reminder_id"],
+        }, ...SEND_EMAIL_JSON_PROPERTIES },
+      required: ["invoice_id", "reminder_id", "recipient_email"],
     },
   },
   {

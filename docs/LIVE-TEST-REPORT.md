@@ -103,11 +103,44 @@ Left in TestFirmaMPC on purpose: invoice RE-00001 (issued and cancelled in the f
 bexio cannot delete a cancelled invoice) and the `ZZZ-TEST ... Beratung` business
 activities (bexio has no delete endpoint; the script now reuses one).
 
-## 5. Not tested live
+## 5. Write test part 2: sending, reminders, workflows (TestFirmaMPC)
+
+`src/scripts/live/live-write-2.mts` covers the 90 write tools part 1 does not: reference data
+(salutations, titles, countries, currencies), fictional users, contact restore/relations/
+addresses, notes, tasks, all six position types (create/edit/delete), comments, issuing and
+sending invoices, reminders (create, mark sent/unsent, **send**, delete), invoice copy and
+cancel, the full quote workflow (edit, issue, mark sent, **send**, accept, order and invoice
+from quote, copy, decline, reissue, revert), orders (edit, repetition, invoice and delivery
+from order, issue delivery), projects (update, archive, unarchive, work package), group
+entries, expenses, purchase orders, outgoing payments, `mark_bill_as_paid` guidance,
+`delete_tax` (only against a non-existent id). Emails went only to the token user's own
+address (bexio allows nothing else during a trial).
+
+Result after the fixes: **92 ok**, 0 failed, 14 skipped (bank payments and payroll, see below;
+`create_calendar_year` needs the business year, which the API cannot create).
+
+Fixed on the way (all verified live):
+
+| Tool | Before | Fix |
+|---|---|---|
+| `send_invoice`, `send_quote`, `send_reminder` | POST without body: could never succeed | `recipient_email` (required), `subject`, `message` with `[Network Link]` |
+| `copy_invoice`, `copy_quote` | 422 "missing data" | body with `contact_id` (default: the original's) |
+| `update_manual_entry` | 422 "date / type should not be null" | merge onto the current entry |
+| `update_expense` | 400 "paidOn, currencyCode, attachmentIds must not be null" | merge onto the current expense |
+| `edit_item_position` | 422 "does not include article_id" | `article_id` dropped on edit |
+| `create_calendar_year` | 422 "defaultTaxIncomeId should not be null" | VAT defaults from the latest year |
+
+Left in TestFirmaMPC by design: one issued delivery and its order per run (bexio cannot delete
+deliveries, and an order with a delivery cannot be deleted), one cancelled invoice copy per
+run (cancelled invoices cannot be deleted).
+
+## 6. Not tested live
+
 
 - Writes in the production company (Akrodyn GmbH): none, by design.
-- Tools that send to customers or move money: `send_invoice`, `send_quote`, sending
-  reminders, v4 bank payments (`create_banking_payment`), payroll writes; stock (no stock
-  module in the test company).
+- Bank payments (v4 `*_banking_payment`, v3 IBAN/QR): TestFirmaMPC has only a cash account,
+  no bank account with an IBAN, and bexio does not grant apps the scope to create one.
+- Payroll writes (employees, absences): bexio payroll is not active in TestFirmaMPC.
+- Stock (no stock module in the test company).
 - `list_*_positions` answer 403 with the read-only token (production company) but work with
   the write token (test company): bexio apparently requires the `*_edit` scope to list positions.

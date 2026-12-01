@@ -3,6 +3,7 @@
  * Domain: Quotes/Offers (kb_offer)
  */
 
+import { SendEmailShape } from "../../shared/send-email.js";
 import { z } from "zod";
 
 // List quotes
@@ -75,6 +76,7 @@ export type DeclineQuoteParams = z.infer<typeof DeclineQuoteParamsSchema>;
 
 export const SendQuoteParamsSchema = z.object({
   quote_id: z.number().int().positive(),
+  ...SendEmailShape,
 });
 
 export type SendQuoteParams = z.infer<typeof SendQuoteParamsSchema>;
@@ -143,6 +145,10 @@ export type GetQuotePdfParams = z.infer<typeof GetQuotePdfParamsSchema>;
 // Copy quote
 export const CopyQuoteParamsSchema = z.object({
   quote_id: z.number().int().positive(),
+  contact_id: z.number().int().positive().optional(),
+  contact_sub_id: z.number().int().positive().optional(),
+  is_valid_from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD").optional(),
+  title: z.string().optional(),
 });
 
 export type CopyQuoteParams = z.infer<typeof CopyQuoteParamsSchema>;

@@ -3,6 +3,7 @@
  * Domain: Reminders (Mahnungen)
  */
 
+import { SendEmailShape } from "../../shared/send-email.js";
 import { z } from "zod";
 import { SearchCriteriaSchema } from "../common.js";
 
@@ -51,6 +52,7 @@ export type MarkReminderAsSentParams = z.infer<
 export const SendReminderParamsSchema = z.object({
   invoice_id: z.number().int().positive(),
   reminder_id: z.number().int().positive(),
+  ...SendEmailShape,
 });
 
 export type SendReminderParams = z.infer<typeof SendReminderParamsSchema>;

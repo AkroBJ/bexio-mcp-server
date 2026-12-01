@@ -39,9 +39,8 @@ describe("create_calendar_year", () => {
   it("posts the year and its VAT settings", async () => {
     const { client, calls } = recordingClient();
     await accounting.create_calendar_year(client, { year: "2027", is_vat_subject: false });
-    expect(calls).toEqual([
-      { method: "POST", endpoint: "/3.0/accounting/calendar_years", params: undefined, data: { year: "2027", is_vat_subject: false } },
-    ]);
+    // the latest year is read first: bexio requires default_tax_income_id (verified live)
+    expect(calls.at(-1)).toMatchObject({ method: "POST", endpoint: "/3.0/accounting/calendar_years", data: { year: "2027", is_vat_subject: false } });
   });
 
   it("rejects a year that is not four digits", async () => {

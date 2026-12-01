@@ -179,7 +179,18 @@ export const handlers: Record<string, HandlerFn> = {
 
   update_manual_entry: async (client, args) => {
     const { entry_id, entry_data } = UpdateManualEntryParamsSchema.parse(args);
-    return client.updateManualEntry(entry_id, entry_data);
+    // bexio's PUT replaces the entry and requires type, date and entries (422 "date /
+    // type should not be null" for a partial body, verified live). Merge onto the
+    // current entry; entries are replaced only when the caller sends them.
+    const current = (await client.getManualEntry(entry_id)) as Record<string, unknown> | null;
+    if (!current) throw McpError.notFound("Manual entry", entry_id);
+    const LINE_FIELDS = ["debit_account_id", "credit_account_id", "tax_id", "tax_account_id", "description", "amount", "currency_id", "currency_factor"];
+    const lines = (Array.isArray(current.entries) ? current.entries : []).map((l: Record<string, unknown>) =>
+      Object.fromEntries(LINE_FIELDS.filter((k) => l[k] !== undefined && l[k] !== null).map((k) => [k, l[k]]))
+    );
+    const body: Record<string, unknown> = { type: current.type, date: current.date, entries: lines };
+    if (current.reference_nr) body.reference_nr = current.reference_nr;
+    return client.updateManualEntry(entry_id, { ...body, ...entry_data });
   },
 
   delete_manual_entry: async (client, args) => {
@@ -246,7 +257,19 @@ export const handlers: Record<string, HandlerFn> = {
   },
 
   create_calendar_year: async (client, args) => {
-    return client.createCalendarYear(CreateCalendarYearParamsSchema.parse(args));
+    const params = CreateCalendarYearParamsSchema.parse(args);
+    // bexio requires default_tax_income_id (422 "defaultTaxIncomeId should not be null",
+    // verified live, although its reference marks nothing as required). Take missing VAT
+    // settings from the latest existing calendar year.
+    const years = (await client.listCalendarYears({ limit: 100 })) as Array<Record<string, unknown>>;
+    const last = Array.isArray(years) && years.length
+      ? [...years].sort((a, b) => String(b.start ?? "").localeCompare(String(a.start ?? "")))[0]
+      : undefined;
+    const fromLast: Record<string, unknown> = {};
+    for (const k of ["is_vat_subject", "is_annual_reporting", "vat_accounting_method", "vat_accounting_type", "default_tax_income_id", "default_tax_expense_id"]) {
+      if (last?.[k] !== undefined && last[k] !== null) fromLast[k] = last[k];
+    }
+    return client.createCalendarYear({ ...fromLast, ...Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined)) });
   },
 
   search_calendar_years: async (client, args) => {
