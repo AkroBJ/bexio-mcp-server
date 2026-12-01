@@ -17,7 +17,6 @@ import {
   // Contact Sectors
   ListContactSectorsParamsSchema,
   GetContactSectorParamsSchema,
-  CreateContactSectorParamsSchema,
   SearchContactSectorsParamsSchema,
   // Salutations
   ListSalutationsParamsSchema,
@@ -41,7 +40,6 @@ import {
   // Languages
   ListLanguagesParamsSchema,
   GetLanguageParamsSchema,
-  CreateLanguageParamsSchema,
   // Units
   ListUnitsParamsSchema,
   GetUnitParamsSchema,
@@ -110,11 +108,6 @@ export const handlers: Record<string, HandlerFn> = {
     return sector;
   },
 
-  create_contact_sector: async (_client, _args) => {
-    throw new Error(
-      "Bexio API does not support creating contact sectors. This resource is read-only. Use list_contact_sectors to see available sectors."
-    );
-  },
 
   search_contact_sectors: async (client, args) => {
     const { query, limit } = SearchContactSectorsParamsSchema.parse(args);
@@ -231,11 +224,6 @@ export const handlers: Record<string, HandlerFn> = {
     return language;
   },
 
-  create_language: async (_client, _args) => {
-    throw new Error(
-      "Bexio API returns 501 Not Implemented for language creation. This resource is read-only. Use list_languages to see available languages."
-    );
-  },
 
   // ===== UNITS (REFDATA-07) =====
   list_units: async (client, args) => {

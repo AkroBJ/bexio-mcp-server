@@ -4,6 +4,7 @@
  */
 
 import { BexioClient } from "../../bexio-client.js";
+import { withDefaultUserId } from "../../shared/current-user.js";
 import { McpError } from "../../shared/errors.js";
 import {
   ListInvoicesParamsSchema,
@@ -118,7 +119,7 @@ export const handlers: Record<string, HandlerFn> = {
 
   create_invoice: async (client, args) => {
     const { invoice_data } = CreateInvoiceParamsSchema.parse(args);
-    return client.createInvoice(invoice_data);
+    return client.createInvoice(await withDefaultUserId(client, invoice_data));
   },
 
   issue_invoice: async (client, args) => {

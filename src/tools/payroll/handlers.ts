@@ -25,7 +25,6 @@ import {
   UpdateAbsenceParamsSchema,
   DeleteAbsenceParamsSchema,
   // Payroll Documents
-  ListPayrollDocumentsParamsSchema,
   GetEmployeePayslipPdfParamsSchema,
 } from "../../types/index.js";
 import { logger } from "../../logger.js";
@@ -182,11 +181,6 @@ export const handlers: Record<string, HandlerFn> = {
   },
 
   // ===== PAYROLL DOCUMENTS (PAY-03) =====
-  list_payroll_documents: async (client, args) => {
-    await ensurePayrollAvailable(client);
-    const params = ListPayrollDocumentsParamsSchema.parse(args);
-    return client.listPayrollDocuments(params);
-  },
 
   get_employee_payslip_pdf: async (client, args) => {
     await ensurePayrollAvailable(client);

@@ -5,24 +5,10 @@
 
 import { z } from "zod";
 
-// Order position (line item)
-const OrderPositionSchema = z
-  .object({
-    type: z.string(),
-    text: z.string(),
-    amount: z.number(),
-    unit_id: z.number().int().positive().optional(),
-    unit_price: z.number(),
-    discount_in_percent: z.number().min(0).max(100).optional(),
-    position_total: z.number().optional(),
-    mwst_type: z.number().int().optional(),
-    mwst_is_net: z.boolean().optional(),
-    account_id: z.number().int().positive().optional(),
-    tax_id: z.number().int().positive().optional(),
-    tax_value: z.number().optional(),
-    map_all: z.boolean().optional(),
-  })
-  .passthrough();
+import { DocumentPositionSchema } from "./document-position.js";
+
+// Order position (line item): see document-position.ts.
+const OrderPositionSchema = DocumentPositionSchema;
 
 // Order creation payload
 export const OrderCreateSchema = z

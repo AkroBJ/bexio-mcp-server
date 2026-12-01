@@ -380,10 +380,6 @@ export class BexioClient {
     return this.makeRequest("POST", "/language/search", { limit }, criteria);
   }
 
-  async createLanguage(data: { name: string; iso_639_1: string }): Promise<unknown> {
-    return this.makeRequest("POST", "/language", undefined, data);
-  }
-
   // ===== UNITS =====
   async listUnits(params: PaginationParams = {}): Promise<unknown[]> {
     return this.makeRequest("GET", "/unit", params);
@@ -2412,12 +2408,6 @@ export class BexioClient {
   // ===== PAYROLL DOCUMENTS (PAY-03) =====
   // Bexio's v4.0 payroll API has no payroll-documents list endpoint; payslips are
   // retrieved per employee/period via /4.0/payroll/employees/{id}/paystub-pdf/{year}/{month}.
-  async listPayrollDocuments(_params: PaginationParams & { employee_id?: number } = {}): Promise<unknown[]> {
-    throw McpError.validation(
-      "Bexio's v4.0 payroll API has no payroll-documents list endpoint. Use get_employee_payslip_pdf (employee_id + year + month) to fetch a specific employee's payslip PDF."
-    );
-  }
-
   // Payslip PDF for one employee + period. Binary endpoint, so bypass the JSON
   // helper and request an arraybuffer directly (mirrors downloadFile), then base64.
   async getEmployeePayslipPdf(employeeId: string, year: number, month: number): Promise<unknown> {

@@ -4,6 +4,7 @@
  */
 
 import { BexioClient } from "../../bexio-client.js";
+import { withDefaultUserId } from "../../shared/current-user.js";
 import { McpError } from "../../shared/errors.js";
 import {
   ListQuotesParamsSchema,
@@ -50,13 +51,7 @@ export const handlers: Record<string, HandlerFn> = {
     const { contact_id, user_id, quote_data } = CreateQuoteParamsSchema.parse(args);
     const payload: Record<string, unknown> = { ...quote_data, contact_id };
     if (user_id !== undefined) payload.user_id = user_id;
-    // bexio's POST /kb_offer requires user_id (422 without it). Default to the
-    // user the token belongs to, as the bexio UI does.
-    if (payload.user_id === undefined) {
-      const me = (await client.getCurrentUser()) as { id?: unknown } | null;
-      if (typeof me?.id === "number") payload.user_id = me.id;
-    }
-    return client.createQuote(payload);
+    return client.createQuote(await withDefaultUserId(client, payload));
   },
 
   search_quotes: async (client, args) => {

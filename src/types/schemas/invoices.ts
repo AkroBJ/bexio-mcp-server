@@ -5,24 +5,10 @@
 
 import { z } from "zod";
 
-// Invoice position (line item)
-export const InvoicePositionSchema = z
-  .object({
-    type: z.string().min(1, "Position type is required"),
-    text: z.string().min(1, "Description is required"),
-    amount: z.number().positive("Amount must be positive"),
-    unit_price: z.number().positive("Unit price must be positive"),
-    discount_in_percent: z.number().min(0).max(100).optional(),
-    position_total: z.number().optional(),
-    unit_id: z.number().int().positive().optional(),
-    account_id: z.number().int().positive().optional(),
-    tax_id: z.number().int().positive().optional(),
-    tax_value: z.number().optional(),
-    mwst_type: z.number().int().optional(),
-    mwst_is_net: z.boolean().optional(),
-    map_all: z.boolean().optional(),
-  })
-  .passthrough();
+import { DocumentPositionSchema } from "./document-position.js";
+
+// Invoice position (line item): see document-position.ts for why it is lenient.
+export const InvoicePositionSchema = DocumentPositionSchema;
 
 export type InvoicePosition = z.infer<typeof InvoicePositionSchema>;
 

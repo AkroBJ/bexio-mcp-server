@@ -95,14 +95,6 @@ export type DeleteAbsenceParams = z.infer<typeof DeleteAbsenceParamsSchema>;
 
 // ===== PAYROLL DOCUMENTS (PAY-03) =====
 
-export const ListPayrollDocumentsParamsSchema = z.object({
-  employee_id: z.number().int().positive().optional().describe("Filter by employee ID"),
-  limit: z.number().int().positive().default(50),
-  offset: z.number().int().min(0).default(0),
-});
-
-export type ListPayrollDocumentsParams = z.infer<typeof ListPayrollDocumentsParamsSchema>;
-
 export const GetEmployeePayslipPdfParamsSchema = z.object({
   // v4.0 payroll employee IDs are UUID strings.
   employee_id: z.string().min(1, "Employee ID is required"),

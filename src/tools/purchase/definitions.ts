@@ -144,7 +144,16 @@ export const toolDefinitions: Tool[] = [
       properties: {
         criteria: {
           type: "array",
-          description: "Array of search criteria objects with field, value, and optional operator",
+          description:
+            "Filters, each { field, value }. bexio v4.0 filters bills by query parameter, so field is a bills list filter (e.g. status, vendor_ref, supplier_id, bill_date_start, bill_date_end, due_date_start, due_date_end, currency_code, title) and the match is bexio's (no operators).",
+          items: {
+            type: "object",
+            properties: {
+              field: { type: "string" },
+              value: { type: "string" },
+            },
+            required: ["field", "value"],
+          },
         },
         limit: {
           type: "integer",

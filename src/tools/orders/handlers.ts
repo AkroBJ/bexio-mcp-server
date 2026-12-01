@@ -4,6 +4,7 @@
  */
 
 import { BexioClient } from "../../bexio-client.js";
+import { withDefaultUserId } from "../../shared/current-user.js";
 import { McpError } from "../../shared/errors.js";
 import {
   ListOrdersParamsSchema,
@@ -43,7 +44,7 @@ export const handlers: Record<string, HandlerFn> = {
 
   create_order: async (client, args) => {
     const { order_data } = CreateOrderParamsSchema.parse(args);
-    return client.createOrder(order_data);
+    return client.createOrder(await withDefaultUserId(client, order_data));
   },
 
   search_orders: async (client, args) => {

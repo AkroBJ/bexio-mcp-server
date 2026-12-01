@@ -56,7 +56,8 @@ export type GetPositionParams = z.infer<typeof GetPositionParamsSchema>;
 export const CreatePositionParamsSchema = z.object({
   document_type: DocumentTypeEnum,
   document_id: z.number().int().positive(),
-  position_data: z.record(z.string(), z.unknown()),
+  // Optional: subtotal and pagebreak positions take no fields (their tools say so).
+  position_data: z.record(z.string(), z.unknown()).default({}),
 });
 
 export type CreatePositionParams = z.infer<typeof CreatePositionParamsSchema>;

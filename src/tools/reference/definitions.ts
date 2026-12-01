@@ -150,21 +150,6 @@ export const toolDefinitions: Tool[] = [
     },
   },
   {
-    name: "create_contact_sector",
-    description: "[NOT SUPPORTED] Create a new contact sector (industry type). Note: Bexio API does not support creating contact sectors. This resource is read-only.",
-    annotations: { readOnlyHint: true },
-    inputSchema: {
-      type: "object",
-      properties: {
-        name: {
-          type: "string",
-          description: "The name of the contact sector",
-        },
-      },
-      required: ["name"],
-    },
-  },
-  {
     name: "search_contact_sectors",
     description: "Search contact sectors by name",
     annotations: { readOnlyHint: true },
@@ -506,25 +491,6 @@ export const toolDefinitions: Tool[] = [
         },
       },
       required: ["language_id"],
-    },
-  },
-  {
-    name: "create_language",
-    description: "[NOT SUPPORTED] Create a new language entry. Note: Bexio API returns 501 Not Implemented for this endpoint. This resource is read-only.",
-    annotations: { readOnlyHint: true },
-    inputSchema: {
-      type: "object",
-      properties: {
-        name: {
-          type: "string",
-          description: "The name of the language",
-        },
-        iso_639_1: {
-          type: "string",
-          description: "ISO 639-1 language code (2 characters, e.g., 'de', 'fr', 'en')",
-        },
-      },
-      required: ["name", "iso_639_1"],
     },
   },
 

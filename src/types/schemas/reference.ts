@@ -64,12 +64,6 @@ export const GetContactSectorParamsSchema = z.object({
 
 export type GetContactSectorParams = z.infer<typeof GetContactSectorParamsSchema>;
 
-export const CreateContactSectorParamsSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-});
-
-export type CreateContactSectorParams = z.infer<typeof CreateContactSectorParamsSchema>;
-
 // Search contact sectors (REFDATA-12)
 export const SearchContactSectorsParamsSchema = z.object({
   query: z.string().min(1, "Query is required"),
@@ -207,13 +201,6 @@ export const GetLanguageParamsSchema = z.object({
 });
 
 export type GetLanguageParams = z.infer<typeof GetLanguageParamsSchema>;
-
-export const CreateLanguageParamsSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  iso_639_1: z.string().length(2, "ISO 639-1 code must be exactly 2 characters"),
-});
-
-export type CreateLanguageParams = z.infer<typeof CreateLanguageParamsSchema>;
 
 // ===== UNITS (REFDATA-07) =====
 

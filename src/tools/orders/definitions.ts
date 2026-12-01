@@ -1,3 +1,4 @@
+import { DOCUMENT_POSITION_JSON_SCHEMA } from "../../types/schemas/document-position.js";
 /**
  * Order tool definitions.
  * Contains MCP tool metadata for orders domain.
@@ -50,7 +51,25 @@ export const toolDefinitions: Tool[] = [
       properties: {
         order_data: {
           type: "object",
-          description: "Order data to create",
+          description: "Order (bexio kb_order). Unlisted kb_order fields are passed through.",
+          properties: {
+            title: { type: "string", description: "Document title" },
+            contact_id: { type: "integer", description: "Customer contact ID (list_contacts / search_contacts)" },
+            user_id: { type: "integer", description: "Owner (bexio user). Defaults to the current user." },
+            contact_sub_id: { type: "integer", description: "Contact person at the customer" },
+            pr_project_id: { type: "integer", description: "Project to link" },
+            language_id: { type: "integer" },
+            currency_id: { type: "integer", description: "From list_currencies; default is the base currency" },
+            bank_account_id: { type: "integer" },
+            payment_type_id: { type: "integer" },
+            mwst_type: { type: "integer", enum: [0, 1, 2], description: "0 = prices incl. VAT, 1 = excl. VAT, 2 = VAT-exempt" },
+            mwst_is_net: { type: "boolean", description: "Whether position prices are net" },
+            header: { type: "string" },
+            footer: { type: "string" },
+            is_valid_from: { type: "string", description: "Date YYYY-MM-DD (default today)" },
+            positions: { type: "array", items: DOCUMENT_POSITION_JSON_SCHEMA, description: "Order lines" },
+          },
+          required: ["title", "contact_id"],
         },
       },
       required: ["order_data"],
