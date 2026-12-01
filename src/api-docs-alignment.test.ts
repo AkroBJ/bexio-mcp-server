@@ -35,6 +35,7 @@ describe("v4.0 purchase lists paginate by page, not offset", () => {
     expect(v4Paging({ limit: 50, offset: 100 })).toEqual({ limit: 50, page: 3 });
     expect(v4Paging({ limit: 50, offset: 120, page: 9 })).toEqual({ limit: 50, page: 9 });
     expect(v4Paging({ limit: 5000 })).toEqual({ limit: 500, page: 1 });
+    expect(v4Paging({ limit: 10, page: 0 })).toEqual({ limit: 10, page: 1 });
   });
 
   it("list_bills / list_expenses / search_bills send page (offset was ignored by bexio)", async () => {

@@ -44,7 +44,7 @@ export function positionNumbersAsStrings(positions: unknown[]): unknown[] {
  */
 export function v4Paging(params: { limit?: number; offset?: number; page?: number } = {}): Record<string, number> {
   const limit = Math.min(Math.max(1, Math.floor(params.limit ?? 100)), 500);
-  const page = params.page ?? Math.floor((params.offset ?? 0) / limit) + 1;
+  const page = Math.max(1, Math.floor(params.page ?? Math.floor((params.offset ?? 0) / limit) + 1));
   return { limit, page };
 }
 
