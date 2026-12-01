@@ -41,7 +41,7 @@ export type CreateEmployeeParams = z.infer<typeof CreateEmployeeParamsSchema>;
 
 export const UpdateEmployeeParamsSchema = z.object({
   employee_id: z.string().min(1),
-  employee_data: z.record(z.unknown()),
+  employee_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateEmployeeParams = z.infer<typeof UpdateEmployeeParamsSchema>;
@@ -81,7 +81,7 @@ export type CreateAbsenceParams = z.infer<typeof CreateAbsenceParamsSchema>;
 export const UpdateAbsenceParamsSchema = z.object({
   employee_id: z.string().min(1),
   absence_id: z.string().min(1),
-  absence_data: z.record(z.unknown()),
+  absence_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateAbsenceParams = z.infer<typeof UpdateAbsenceParamsSchema>;

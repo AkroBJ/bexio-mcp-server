@@ -15,7 +15,7 @@ await esbuild.build({
   entryPoints: [path.join(distDir, 'index.js')],
   bundle: true,
   platform: 'node',
-  target: 'node18',
+  target: 'node20',
   format: 'esm',
   outfile: path.join(distDir, 'index.bundle.mjs'),
   // Keep optional deps external

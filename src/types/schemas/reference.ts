@@ -252,7 +252,7 @@ export type SearchCountriesParams = z.infer<typeof SearchCountriesParamsSchema>;
 
 export const UpdateCountryParamsSchema = z.object({
   country_id: z.number().int().positive(),
-  country_data: z.record(z.unknown()),
+  country_data: z.record(z.string(), z.unknown()),
 });
 export type UpdateCountryParams = z.infer<typeof UpdateCountryParamsSchema>;
 

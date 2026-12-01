@@ -24,7 +24,7 @@ export type GetQuoteParams = z.infer<typeof GetQuoteParamsSchema>;
 export const CreateQuoteParamsSchema = z.object({
   contact_id: z.number().int().positive(),
   user_id: z.number().int().positive().optional(),
-  quote_data: z.record(z.unknown()),
+  quote_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreateQuoteParams = z.infer<typeof CreateQuoteParamsSchema>;
@@ -100,7 +100,7 @@ export type CreateInvoiceFromQuoteParams = z.infer<
 // Edit quote
 export const EditQuoteParamsSchema = z.object({
   quote_id: z.number().int().positive(),
-  quote_data: z.record(z.unknown()),
+  quote_data: z.record(z.string(), z.unknown()),
 });
 
 export type EditQuoteParams = z.infer<typeof EditQuoteParamsSchema>;

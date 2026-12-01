@@ -56,7 +56,7 @@ export type GetPositionParams = z.infer<typeof GetPositionParamsSchema>;
 export const CreatePositionParamsSchema = z.object({
   document_type: DocumentTypeEnum,
   document_id: z.number().int().positive(),
-  position_data: z.record(z.unknown()),
+  position_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreatePositionParams = z.infer<typeof CreatePositionParamsSchema>;
@@ -66,7 +66,7 @@ export const EditPositionParamsSchema = z.object({
   document_type: DocumentTypeEnum,
   document_id: z.number().int().positive(),
   position_id: z.number().int().positive(),
-  position_data: z.record(z.unknown()),
+  position_data: z.record(z.string(), z.unknown()),
 });
 
 export type EditPositionParams = z.infer<typeof EditPositionParamsSchema>;

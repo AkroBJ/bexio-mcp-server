@@ -49,7 +49,7 @@ export type CreateItemParams = z.infer<typeof CreateItemParamsSchema>;
 // Edit item
 export const EditItemParamsSchema = z.object({
   item_id: z.number().int().positive(),
-  item_data: z.record(z.unknown()),
+  item_data: z.record(z.string(), z.unknown()),
 });
 
 export type EditItemParams = z.infer<typeof EditItemParamsSchema>;

@@ -24,7 +24,7 @@ export type GetReminderParams = z.infer<typeof GetReminderParamsSchema>;
 // Create reminder
 export const CreateReminderParamsSchema = z.object({
   invoice_id: z.number().int().positive(),
-  reminder_data: z.record(z.unknown()),
+  reminder_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreateReminderParams = z.infer<typeof CreateReminderParamsSchema>;

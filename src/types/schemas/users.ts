@@ -45,7 +45,7 @@ export type GetFictionalUserParams = z.infer<
 
 // Create fictional user
 export const CreateFictionalUserParamsSchema = z.object({
-  user_data: z.record(z.unknown()),
+  user_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreateFictionalUserParams = z.infer<
@@ -55,7 +55,7 @@ export type CreateFictionalUserParams = z.infer<
 // Update fictional user
 export const UpdateFictionalUserParamsSchema = z.object({
   user_id: z.number().int().positive(),
-  user_data: z.record(z.unknown()),
+  user_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateFictionalUserParams = z.infer<

@@ -62,7 +62,7 @@ export type DownloadFileParams = z.infer<typeof DownloadFileParamsSchema>;
 // Update file
 export const UpdateFileParamsSchema = z.object({
   file_id: z.number().int().positive(),
-  file_data: z.record(z.unknown()),
+  file_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateFileParams = z.infer<typeof UpdateFileParamsSchema>;

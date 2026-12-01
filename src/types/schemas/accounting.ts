@@ -150,7 +150,7 @@ export type CreateManualGroupEntryParams = z.infer<typeof CreateManualGroupEntry
 
 export const UpdateManualEntryParamsSchema = z.object({
   entry_id: z.number().int().positive(),
-  entry_data: z.record(z.unknown()),
+  entry_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateManualEntryParams = z.infer<typeof UpdateManualEntryParamsSchema>;

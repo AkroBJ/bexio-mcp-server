@@ -29,7 +29,7 @@ export type GetCommentParams = z.infer<typeof GetCommentParamsSchema>;
 export const CreateCommentParamsSchema = z.object({
   document_type: z.enum(["kb_offer", "kb_order", "kb_invoice", "kb_delivery"]),
   document_id: z.number().int().positive(),
-  comment_data: z.record(z.unknown()),
+  comment_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreateCommentParams = z.infer<typeof CreateCommentParamsSchema>;
@@ -54,7 +54,7 @@ export type GetContactRelationParams = z.infer<
 
 // Create contact relation
 export const CreateContactRelationParamsSchema = z.object({
-  relation_data: z.record(z.unknown()),
+  relation_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreateContactRelationParams = z.infer<
@@ -64,7 +64,7 @@ export type CreateContactRelationParams = z.infer<
 // Update contact relation
 export const UpdateContactRelationParamsSchema = z.object({
   relation_id: z.number().int().positive(),
-  relation_data: z.record(z.unknown()),
+  relation_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateContactRelationParams = z.infer<

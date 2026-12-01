@@ -52,7 +52,7 @@ export type CreateTaskParams = z.infer<typeof CreateTaskParamsSchema>;
 // Update task
 export const UpdateTaskParamsSchema = z.object({
   task_id: z.number().int().positive(),
-  task_data: z.record(z.unknown()),
+  task_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateTaskParams = z.infer<typeof UpdateTaskParamsSchema>;

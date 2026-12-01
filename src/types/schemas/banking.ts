@@ -49,7 +49,7 @@ export type CreateCurrencyParams = z.infer<typeof CreateCurrencyParamsSchema>;
 
 export const UpdateCurrencyParamsSchema = z.object({
   currency_id: z.number().int().positive(),
-  currency_data: z.record(z.unknown()),
+  currency_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateCurrencyParams = z.infer<typeof UpdateCurrencyParamsSchema>;
@@ -112,7 +112,7 @@ export type GetIbanPaymentParams = z.infer<typeof GetIbanPaymentParamsSchema>;
 export const UpdateIbanPaymentParamsSchema = z.object({
   bank_account_id: z.number().int().positive(),
   payment_id: z.number().int().positive(),
-  payment_data: z.record(z.unknown()),
+  payment_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateIbanPaymentParams = z.infer<typeof UpdateIbanPaymentParamsSchema>;
@@ -147,7 +147,7 @@ export type GetQrPaymentParams = z.infer<typeof GetQrPaymentParamsSchema>;
 export const UpdateQrPaymentParamsSchema = z.object({
   bank_account_id: z.number().int().positive(),
   payment_id: z.number().int().positive(),
-  payment_data: z.record(z.unknown()),
+  payment_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateQrPaymentParams = z.infer<typeof UpdateQrPaymentParamsSchema>;
@@ -169,14 +169,14 @@ export const BankingPaymentIdParamsSchema = z.object({
 export type BankingPaymentIdParams = z.infer<typeof BankingPaymentIdParamsSchema>;
 
 export const CreateBankingPaymentParamsSchema = z.object({
-  payment_data: z.record(z.unknown()),
+  payment_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreateBankingPaymentParams = z.infer<typeof CreateBankingPaymentParamsSchema>;
 
 export const UpdateBankingPaymentParamsSchema = z.object({
   payment_id: z.string().min(1),
-  payment_data: z.record(z.unknown()),
+  payment_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateBankingPaymentParams = z.infer<typeof UpdateBankingPaymentParamsSchema>;

@@ -24,7 +24,7 @@ export type GetBillParams = z.infer<typeof GetBillParamsSchema>;
 
 // Create bill
 export const CreateBillParamsSchema = z.object({
-  bill_data: z.record(z.unknown()),
+  bill_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreateBillParams = z.infer<typeof CreateBillParamsSchema>;
@@ -32,7 +32,7 @@ export type CreateBillParams = z.infer<typeof CreateBillParamsSchema>;
 // Update bill
 export const UpdateBillParamsSchema = z.object({
   bill_id: z.string(),
-  bill_data: z.record(z.unknown()),
+  bill_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateBillParams = z.infer<typeof UpdateBillParamsSchema>;
@@ -46,7 +46,7 @@ export type DeleteBillParams = z.infer<typeof DeleteBillParamsSchema>;
 
 // Search bills
 export const SearchBillsParamsSchema = z.object({
-  criteria: z.array(z.record(z.unknown())),
+  criteria: z.array(z.record(z.string(), z.unknown())),
   limit: z.number().int().positive().optional(),
   offset: z.number().int().min(0).optional(),
 });
@@ -107,7 +107,7 @@ export type GetExpenseParams = z.infer<typeof GetExpenseParamsSchema>;
 
 // Create expense
 export const CreateExpenseParamsSchema = z.object({
-  expense_data: z.record(z.unknown()),
+  expense_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreateExpenseParams = z.infer<typeof CreateExpenseParamsSchema>;
@@ -115,7 +115,7 @@ export type CreateExpenseParams = z.infer<typeof CreateExpenseParamsSchema>;
 // Update expense
 export const UpdateExpenseParamsSchema = z.object({
   expense_id: z.string(),
-  expense_data: z.record(z.unknown()),
+  expense_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateExpenseParams = z.infer<typeof UpdateExpenseParamsSchema>;
@@ -153,7 +153,7 @@ export type GetPurchaseOrderParams = z.infer<typeof GetPurchaseOrderParamsSchema
 
 // Create purchase order
 export const CreatePurchaseOrderParamsSchema = z.object({
-  purchase_order_data: z.record(z.unknown()),
+  purchase_order_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreatePurchaseOrderParams = z.infer<typeof CreatePurchaseOrderParamsSchema>;
@@ -161,7 +161,7 @@ export type CreatePurchaseOrderParams = z.infer<typeof CreatePurchaseOrderParams
 // Update purchase order
 export const UpdatePurchaseOrderParamsSchema = z.object({
   purchase_order_id: z.number().int().positive(),
-  purchase_order_data: z.record(z.unknown()),
+  purchase_order_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdatePurchaseOrderParams = z.infer<typeof UpdatePurchaseOrderParamsSchema>;
@@ -195,7 +195,7 @@ export type GetOutgoingPaymentParams = z.infer<typeof GetOutgoingPaymentParamsSc
 
 // Create outgoing payment
 export const CreateOutgoingPaymentParamsSchema = z.object({
-  payment_data: z.record(z.unknown()),
+  payment_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreateOutgoingPaymentParams = z.infer<typeof CreateOutgoingPaymentParamsSchema>;
@@ -203,7 +203,7 @@ export type CreateOutgoingPaymentParams = z.infer<typeof CreateOutgoingPaymentPa
 // Update outgoing payment
 export const UpdateOutgoingPaymentParamsSchema = z.object({
   payment_id: z.string(),
-  payment_data: z.record(z.unknown()),
+  payment_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateOutgoingPaymentParams = z.infer<typeof UpdateOutgoingPaymentParamsSchema>;

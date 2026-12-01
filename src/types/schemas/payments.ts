@@ -23,7 +23,7 @@ export type GetPaymentParams = z.infer<typeof GetPaymentParamsSchema>;
 // Create payment
 export const CreatePaymentParamsSchema = z.object({
   invoice_id: z.number().int().positive(),
-  payment_data: z.record(z.unknown()),
+  payment_data: z.record(z.string(), z.unknown()),
 });
 
 export type CreatePaymentParams = z.infer<typeof CreatePaymentParamsSchema>;

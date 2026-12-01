@@ -74,7 +74,7 @@ function convertNode(node: JsonSchemaNode): z.ZodTypeAny {
     case "object": {
       // Free-form object (no declared properties) → accept any keys.
       if (!node.properties || Object.keys(node.properties).length === 0) {
-        return z.record(z.any());
+        return z.record(z.string(), z.any());
       }
       // Structured object → recurse, but passthrough so undeclared nested keys
       // are preserved rather than stripped.
@@ -87,7 +87,7 @@ function convertNode(node: JsonSchemaNode): z.ZodTypeAny {
 
 /** Build a ZodRawShape from an object node's `properties` + `required`. */
 function buildShape(node: JsonSchemaNode): z.ZodRawShape {
-  const shape: z.ZodRawShape = {};
+  const shape: Record<string, z.ZodTypeAny> = {};
   const properties = node.properties ?? {};
   const required = new Set(node.required ?? []);
 

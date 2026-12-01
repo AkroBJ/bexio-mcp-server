@@ -171,7 +171,7 @@ export type CopyInvoiceParams = z.infer<typeof CopyInvoiceParamsSchema>;
 // Edit invoice
 export const EditInvoiceParamsSchema = z.object({
   invoice_id: z.number().int().positive(),
-  invoice_data: z.record(z.unknown()),
+  invoice_data: z.record(z.string(), z.unknown()),
 });
 
 export type EditInvoiceParams = z.infer<typeof EditInvoiceParamsSchema>;

@@ -64,7 +64,7 @@ export type FindContactByNameParams = z.infer<
 // Update contact
 export const UpdateContactParamsSchema = z.object({
   contact_id: z.number().int().positive(),
-  contact_data: z.record(z.unknown()),
+  contact_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateContactParams = z.infer<typeof UpdateContactParamsSchema>;

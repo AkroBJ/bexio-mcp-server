@@ -143,7 +143,7 @@ export type CreateDeliveryFromOrderParams = z.infer<
 // Edit order
 export const EditOrderParamsSchema = z.object({
   order_id: z.number().int().positive(),
-  order_data: z.record(z.unknown()),
+  order_data: z.record(z.string(), z.unknown()),
 });
 
 export type EditOrderParams = z.infer<typeof EditOrderParamsSchema>;
@@ -175,7 +175,7 @@ export type GetOrderRepetitionParams = z.infer<typeof GetOrderRepetitionParamsSc
 export const EditOrderRepetitionParamsSchema = z.object({
   order_id: z.number().int().positive(),
   repetition_id: z.number().int().positive().optional(),
-  repetition_data: z.record(z.unknown()),
+  repetition_data: z.record(z.string(), z.unknown()),
 });
 
 export type EditOrderRepetitionParams = z.infer<typeof EditOrderRepetitionParamsSchema>;

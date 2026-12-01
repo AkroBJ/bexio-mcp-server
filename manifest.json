@@ -84,6 +84,9 @@
     }
   },
   "compatibility": {
+    "runtimes": {
+      "node": ">=20.0.0"
+    },
     "platforms": [
       "darwin",
       "win32",

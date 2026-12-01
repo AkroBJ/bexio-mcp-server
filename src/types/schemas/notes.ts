@@ -72,7 +72,7 @@ export type CreateNoteParams = z.infer<typeof CreateNoteParamsSchema>;
 // Update note
 export const UpdateNoteParamsSchema = z.object({
   note_id: z.number().int().positive(),
-  note_data: z.record(z.unknown()),
+  note_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateNoteParams = z.infer<typeof UpdateNoteParamsSchema>;

@@ -35,7 +35,7 @@ export type CreateProjectParams = z.infer<typeof CreateProjectParamsSchema>;
 
 export const UpdateProjectParamsSchema = z.object({
   project_id: z.number().int().positive(),
-  project_data: z.record(z.unknown()),
+  project_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateProjectParams = z.infer<typeof UpdateProjectParamsSchema>;
@@ -160,7 +160,7 @@ export type CreateWorkPackageParams = z.infer<typeof CreateWorkPackageParamsSche
 export const UpdateWorkPackageParamsSchema = z.object({
   project_id: z.number().int().positive(),
   workpackage_id: z.number().int().positive(),
-  workpackage_data: z.record(z.unknown()),
+  workpackage_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateWorkPackageParams = z.infer<typeof UpdateWorkPackageParamsSchema>;
@@ -175,6 +175,6 @@ export type DeleteWorkPackageParams = z.infer<typeof DeleteWorkPackageParamsSche
 export const UpdateMilestoneParamsSchema = z.object({
   project_id: z.number().int().positive(),
   milestone_id: z.number().int().positive(),
-  milestone_data: z.record(z.unknown()),
+  milestone_data: z.record(z.string(), z.unknown()),
 });
 export type UpdateMilestoneParams = z.infer<typeof UpdateMilestoneParamsSchema>;

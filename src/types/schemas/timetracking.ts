@@ -133,6 +133,6 @@ export type SearchCommunicationTypesParams = z.infer<typeof SearchCommunicationT
 
 export const UpdateTimesheetParamsSchema = z.object({
   timesheet_id: z.number().int().positive(),
-  timesheet_data: z.record(z.unknown()),
+  timesheet_data: z.record(z.string(), z.unknown()),
 });
 export type UpdateTimesheetParams = z.infer<typeof UpdateTimesheetParamsSchema>;

@@ -14,7 +14,7 @@ export const GetCompanyProfileParamsSchema = z.object({
 export type GetCompanyProfileParams = z.infer<typeof GetCompanyProfileParamsSchema>;
 
 export const UpdateCompanyProfileParamsSchema = z.object({
-  profile_data: z.record(z.unknown()),
+  profile_data: z.record(z.string(), z.unknown()),
 });
 
 export type UpdateCompanyProfileParams = z.infer<typeof UpdateCompanyProfileParamsSchema>;
