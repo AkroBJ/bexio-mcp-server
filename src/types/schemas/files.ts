@@ -4,7 +4,7 @@
  */
 
 import { z } from "zod";
-import { SearchCriteriaSchema } from "../common.js";
+import { OrderBySchema, SearchCriteriaSchema } from "../common.js";
 
 // ===== FILES =====
 
@@ -12,6 +12,7 @@ import { SearchCriteriaSchema } from "../common.js";
 export const ListFilesParamsSchema = z.object({
   limit: z.number().int().positive().default(50),
   offset: z.number().int().min(0).default(0),
+  order_by: OrderBySchema,
 });
 
 export type ListFilesParams = z.infer<typeof ListFilesParamsSchema>;

@@ -4,6 +4,7 @@
  */
 
 import { z } from "zod";
+import { OrderBySchema } from "../common.js";
 import { Decimal } from "./document-position.js";
 
 // Item creation payload
@@ -32,6 +33,7 @@ export type ItemCreate = z.infer<typeof ItemCreateSchema>;
 export const ListItemsParamsSchema = z.object({
   limit: z.number().int().positive().default(50),
   offset: z.number().int().min(0).default(0),
+  order_by: OrderBySchema,
 });
 
 export type ListItemsParams = z.infer<typeof ListItemsParamsSchema>;

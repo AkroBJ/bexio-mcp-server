@@ -187,7 +187,42 @@ client secret and a wrong token file path are reported at startup.
 Not testable from here: the installation in Claude Desktop itself (double-click on the
 `.mcpb`, entering the token, rendering inside Claude's panel host). That needs the user's Mac.
 
-## 7. Not tested live
+## 7. Row limits (after 3.0.0, reported from production use)
+
+Report: `update_manual_entry` answered "not found" for all recent manual entries in
+Akrodyn GmbH, older ones worked. Measured read-only in Akrodyn GmbH (OAuth token with read
+scopes only, `BEXIO_READ_ONLY=true`):
+
+| bexio behaviour | measured |
+|---|---|
+| v2.0/v3.0 rows per call | max 2000; limit 3000/5000 silently returns 2000; no limit returns 500 |
+| v4.0 rows per call | max 500; limit 501 is rejected ("Limit must not be greater than 500!") |
+| `order_by=id_desc` | accepted by manual entries, journal, files, accounts, invoices, quotes, orders, deliveries, contacts, articles, timesheets |
+| manual entries | 3448 in total (`X-Total-Count`), ids 1-3748; ~15 ms per row: 100 rows 1.6 s, 500 rows 8 s, 2000 rows 31 s |
+| journal | 11321 rows; 2000 rows in 0.4 s |
+| amounts | `total`, `total_gross` of invoices are strings ("827.50") |
+
+A/B with the same server started like Claude Desktop does (stdio):
+
+| Call | A: 3.0.0 | B: fix |
+|---|---|---|
+| `get_manual_entry` 3748 (newest) | not found, 20 s | found, 1.1 s |
+| `get_manual_entry` 2243 (first after 2000) | not found, 28 s | found, 2.4 s |
+| `get_manual_entry` 1 (oldest) | found, 27 s | found, 3.0 s |
+| `get_manual_entry` 3747000 (does not exist) | – | not found, 1.8 s |
+| `list_manual_entries` limit 3000 | 2000 rows | 3000 rows (43 s, pages of 500) |
+| `list_manual_entries` order_by id_desc | parameter ignored: 1, 2, 3 | 3748, 3747, 3746 |
+| `get_revenue_report` 2026 | "01972.830000452.94…" (text) | 599283.15 |
+| `get_top_customers_by_revenue` | ranked by concatenated text | ranked by amount |
+| `search_reminders` | 0 (only the 50 oldest invoices asked) | 1 (182 candidate invoices, 3.6 s) |
+| `list_contacts` order_by id_desc | 1, 5, 6 | 269, 268, 267 |
+| `search_invoices_by_customer` | – | 3 invoices, newest first (283, 221, 166) |
+| `list_bills` limit 600 | validation error (max 500) | 600 rows |
+
+`update_manual_entry` itself was run in TestFirmaMPC (create, update reference_nr, read
+back with the booking line intact, delete). Akrodyn GmbH has no write test, by agreement.
+
+## 8. Not tested live
 
 
 - Writes in the production company (Akrodyn GmbH): none, by design.

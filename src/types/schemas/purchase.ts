@@ -9,7 +9,7 @@ import { z } from "zod";
 
 // List bills
 export const ListBillsParamsSchema = z.object({
-  limit: z.number().int().positive().max(500).default(50),
+  limit: z.number().int().positive().default(50), // above 500 (bexio v4 cap) served in pages of 500
   offset: z.number().int().min(0).default(0),
   page: z.number().int().min(0).optional(), // 0 is read as page 1
 });
@@ -48,7 +48,7 @@ export type DeleteBillParams = z.infer<typeof DeleteBillParamsSchema>;
 // Search bills
 export const SearchBillsParamsSchema = z.object({
   criteria: z.array(z.record(z.string(), z.unknown())),
-  limit: z.number().int().positive().max(500).optional(),
+  limit: z.number().int().positive().optional(), // above 500 (bexio v4 cap) served in pages of 500
   offset: z.number().int().min(0).optional(),
   page: z.number().int().min(0).optional(), // 0 is read as page 1
 });
@@ -94,7 +94,7 @@ export type MarkBillAsPaidParams = z.infer<typeof MarkBillAsPaidParamsSchema>;
 
 // List expenses
 export const ListExpensesParamsSchema = z.object({
-  limit: z.number().int().positive().max(500).default(50),
+  limit: z.number().int().positive().default(50), // above 500 (bexio v4 cap) served in pages of 500
   offset: z.number().int().min(0).default(0),
   page: z.number().int().min(0).optional(), // 0 is read as page 1
 });

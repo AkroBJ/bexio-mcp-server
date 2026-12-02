@@ -93,16 +93,11 @@ export const handlers: Record<string, HandlerFn> = {
       };
     }
 
-    // Step 2: Search orders for each contact (limit to first 5)
-    const allOrders: unknown[] = [];
-
-    for (const contact of contacts.slice(0, 5)) {
-      const contactId = (contact as { id?: number }).id;
-      if (contactId) {
-        const orders = await client.searchOrdersByContactId(contactId);
-        allOrders.push(...(orders as unknown[]));
-      }
-    }
+    // Step 2: one search over all matching contacts (was: only the first 5 contacts)
+    const contactIds = contacts
+      .map((c) => (c as { id?: number }).id)
+      .filter((id): id is number => typeof id === "number");
+    const allOrders = await client.searchByContactIds("/kb_order", contactIds, undefined);
 
     return {
       orders: allOrders,

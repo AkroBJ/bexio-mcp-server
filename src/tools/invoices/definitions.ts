@@ -14,6 +14,10 @@ export const toolDefinitions: Tool[] = [
     inputSchema: {
       type: "object",
       properties: {
+        order_by: {
+          type: "string",
+          description: "Sort order: 'id_desc' for newest first, or a field with _asc/_desc (bexio default: oldest first, by id)",
+        },
         limit: { type: "integer", description: "Maximum number to return (default: 50)", default: 50 },
         offset: { type: "integer", description: "Number to skip (default: 0)", default: 0 },
       },
@@ -26,7 +30,7 @@ export const toolDefinitions: Tool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        chunk_size: { type: "integer", description: "Invoices per request (default: 100)", default: 100 },
+        chunk_size: { type: "integer", description: "Invoices per request, at most 2000 (bexio's cap; default: 2000). There is no upper limit on the total.", default: 2000 },
       },
     },
   },

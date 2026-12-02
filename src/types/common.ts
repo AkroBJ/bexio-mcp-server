@@ -22,7 +22,15 @@ export interface BexioConfig {
 export interface PaginationParams {
   limit?: number;
   offset?: number;
+  /** bexio sort order, e.g. "id_desc" (newest first); bexio's default is id ascending. */
+  order_by?: string;
 }
+
+/** Optional sort for v2.0/v3.0 lists: a field name with an optional _asc/_desc suffix. */
+export const OrderBySchema = z
+  .string()
+  .regex(/^[a-z_]+(_asc|_desc)?$/i, "order_by is a field name, optionally with _asc/_desc")
+  .optional();
 
 // API Response wrapper
 export interface BexioApiResponse<T = unknown> {

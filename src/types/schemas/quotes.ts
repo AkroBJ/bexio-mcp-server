@@ -5,11 +5,13 @@
 
 import { SendEmailShape } from "../../shared/send-email.js";
 import { z } from "zod";
+import { OrderBySchema } from "../common.js";
 
 // List quotes
 export const ListQuotesParamsSchema = z.object({
   limit: z.number().int().positive().default(50),
   offset: z.number().int().min(0).default(0),
+  order_by: OrderBySchema,
 });
 
 export type ListQuotesParams = z.infer<typeof ListQuotesParamsSchema>;

@@ -4,6 +4,7 @@
  */
 
 import { z } from "zod";
+import { OrderBySchema } from "../common.js";
 
 import { DocumentPositionSchema } from "./document-position.js";
 
@@ -65,6 +66,7 @@ export type OrderCreate = z.infer<typeof OrderCreateSchema>;
 export const ListOrdersParamsSchema = z.object({
   limit: z.number().int().positive().default(50),
   offset: z.number().int().min(0).default(0),
+  order_by: OrderBySchema,
 });
 
 export type ListOrdersParams = z.infer<typeof ListOrdersParamsSchema>;

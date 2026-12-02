@@ -198,6 +198,37 @@ Mac with the packed `.mcpb` and the TestFirmaMPC token file: started like Claude
 refresh token rotated and written back (mode 600), `get_company_profile`, `show_dashboard`,
 `list_contacts` ok. Tests: 5 in `oauth-refresh.test.ts`.
 
+## Step 17: Row limits (bug from production use)
+
+`update_manual_entry` said "not found" for all manual entries after the first 2000. Root
+cause: `getManualEntry` read one page of 2000 rows; bexio caps v2.0/v3.0 pages at 2000
+(silently) and v4.0 at 500. Full analysis of every place that reads "all" rows or relies
+on one page:
+
+| Place | Problem | Fix |
+|---|---|---|
+| `getManualEntry` | one page of 2000 oldest | 100 newest, else binary search with 1-row requests |
+| `listAllInvoices` (reports, open/overdue, dashboard, reminders) | stop at offset 10000, pages of 100 | all rows, pages of 2000 |
+| `listAllV2` (list fallbacks, `searchDeliveries`) | stop at 20000 rows | all rows |
+| `fetchAllAccounts` | stop at 20000 accounts | all rows |
+| `scanJournalRange` | stop at 1 million rows | no cap (repeated-page guard) |
+| `getContactSector` | bexio default page 500 | all rows |
+| `searchReminders` | 50 oldest invoices only | all issued, past-due invoices, 5 in parallel |
+| `search_*_by_customer` | first 5 contacts; quotes/orders 500 per contact | one `in` search, all rows, newest first |
+| any `limit` > 2000 (v2/v3) or > 500 (v4) | silently cut; offset paging then skipped rows | served page by page (`fetchLimit`, `v4List`) |
+| manual entry pages | 2000 rows take 31 s (> 30 s timeout) | pages of 500 (`SLOW_PAGE`) |
+| revenue reports | string amounts concatenated | `BexioClient.amount()`, rounded |
+| dashboard contacts | 5 oldest shown as recent | `order_by=id_desc` |
+
+Not changed, by design: default `limit` of list tools (50/100, paging and now `order_by`
+available), `MAX_BATCH_SIZE` 50 and `BEXIO_HTTP_BODY_LIMIT` (HTTP security limits),
+request timeouts (30 s, transfers 120 s). Revenue reports count fully paid invoices
+(status 9) only, partially paid ones (16) are not revenue there.
+
+Every full scan goes through `pages()`, which has no row cap and stops if bexio repeats a
+page. Tests: `paging-limits.test.ts` (23) with a fake bexio that applies bexio's caps.
+Live: `docs/LIVE-TEST-REPORT.md` section 7.
+
 ## New environment variables
 
 | Variable | Default | Purpose |

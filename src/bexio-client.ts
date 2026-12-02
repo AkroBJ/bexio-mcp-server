@@ -130,6 +130,28 @@ export function normalizeSearchCriteria(body: unknown): unknown {
 }
 
 export class BexioClient {
+  /**
+   * bexio v2.0/v3.0 lists and searches return at most 2000 rows per call. A larger
+   * `limit` is cut to 2000 without an error, and no `limit` means 500 (verified live:
+   * limit=5000 -> 2000 rows; no limit -> 500). Every read of "all" rows must therefore
+   * page, and a caller's limit above 2000 is served page by page.
+   */
+  static readonly MAX_PAGE = 2000;
+  /**
+   * Endpoints that are slow per row get smaller pages, so one page stays well inside
+   * TIMEOUT_MS. Manual entries cost bexio ~15 ms per row (measured: 500 rows 8 s,
+   * 2000 rows 31 s, past the 30 s timeout); other lists answer 2000 rows in < 1 s.
+   */
+  static readonly SLOW_PAGE: Record<string, number> = { "accounting/manual_entries": 500 };
+
+  /** Largest page for an endpoint (path with or without leading slash / version). */
+  static pageCap(endpoint: string): number {
+    const key = endpoint.replace(/^\/+/, "").replace(/^\d\.\d\//, "").replace(/\?.*$/, "");
+    return BexioClient.SLOW_PAGE[key] ?? BexioClient.MAX_PAGE;
+  }
+
+  /** bexio v4.0 lists reject limit > 500 ("Limit must not be greater than 500!"). */
+  static readonly MAX_PAGE_V4 = 500;
   /** Same limit as the shared v2.0 instance; direct calls had none and could hang forever. */
   static readonly TIMEOUT_MS = 30000;
   /** Uploads and binary downloads carry whole files, so they get more time. */
@@ -262,19 +284,80 @@ export class BexioClient {
   }
 
   /**
-   * Read every page of a v2.0 list (limit/offset), up to maxRows. Used where bexio's
-   * published API has no single-record GET or no search for a resource.
+   * Yield a v2.0/v3.0 list page by page (MAX_PAGE rows each) until bexio returns a short
+   * page. There is no row cap: a fixed cap silently hid every newer record (manual
+   * entries beyond the first 2000, invoices beyond 10000). If bexio ever ignores the
+   * offset and repeats a page, the loop stops instead of running forever.
    */
-  private async listAllV2(path: string, maxRows = 20000): Promise<unknown[]> {
-    const pageSize = 2000;
+  private async *pages(
+    fetchPage: (params: { limit: number; offset: number }) => Promise<unknown>,
+    pageSize: number = BexioClient.MAX_PAGE
+  ): AsyncGenerator<unknown[]> {
+    const size = Math.min(Math.max(1, Math.floor(pageSize)), BexioClient.MAX_PAGE);
+    let offset = 0;
+    let previousFirst: string | undefined;
+    for (;;) {
+      const rows = await fetchPage({ limit: size, offset });
+      if (!Array.isArray(rows) || rows.length === 0) return;
+      const first = JSON.stringify((rows[0] as { id?: unknown })?.id ?? rows[0]);
+      if (offset > 0 && first === previousFirst) {
+        logger.warn(`bexio returned the same page again at offset ${offset}; stopped paging.`);
+        return;
+      }
+      previousFirst = first;
+      yield rows;
+      if (rows.length < size) return;
+      offset += rows.length;
+    }
+  }
+
+  /** Every row of a v2.0/v3.0 list (see pages()). */
+  private async fetchAll(
+    fetchPage: (params: { limit: number; offset: number }) => Promise<unknown>,
+    pageSize: number = BexioClient.MAX_PAGE
+  ): Promise<unknown[]> {
     const out: unknown[] = [];
-    for (let offset = 0; offset < maxRows; offset += pageSize) {
-      const rows = await this.makeRequest<unknown[]>("GET", path, { limit: pageSize, offset });
-      if (!Array.isArray(rows)) break;
+    for await (const rows of this.pages(fetchPage, pageSize)) out.push(...rows);
+    return out;
+  }
+
+  /**
+   * Serve a caller's `limit` above bexio's 2000-row cap page by page, starting at the
+   * caller's offset. Without this, limit=5000 returned 2000 rows and the next call with
+   * offset=5000 skipped rows 2000-4999 unnoticed.
+   */
+  private async fetchLimit(
+    fetchPage: (params: Record<string, unknown>) => Promise<unknown>,
+    params: Record<string, unknown>,
+    cap: number = BexioClient.MAX_PAGE
+  ): Promise<unknown> {
+    const want = Math.floor(Number(params.limit));
+    let offset = Math.max(0, Math.floor(Number(params.offset ?? 0)) || 0);
+    const out: unknown[] = [];
+    while (out.length < want) {
+      const size = Math.min(cap, want - out.length);
+      const rows = await fetchPage({ ...params, limit: size, offset });
+      if (!Array.isArray(rows)) return out.length ? out : rows;
       out.push(...rows);
-      if (rows.length < pageSize) break;
+      if (rows.length < size) break;
+      offset += rows.length;
     }
     return out;
+  }
+
+  /** True for a call whose `limit` must be split into pages (GET list or POST .../search). */
+  private static needsPaging(method: string, endpoint: string, params: unknown): boolean {
+    const limit = Number((params as { limit?: unknown } | undefined)?.limit);
+    return (
+      Number.isFinite(limit) &&
+      limit > BexioClient.pageCap(endpoint) &&
+      (method === "GET" || (method === "POST" && /\/search$/.test(endpoint)))
+    );
+  }
+
+  /** Every row of a v2.0 list path, e.g. "/kb_delivery". */
+  private async listAllV2(path: string): Promise<unknown[]> {
+    return this.fetchAll((p) => this.makeRequest<unknown[]>("GET", path, p));
   }
 
   /**
@@ -323,6 +406,13 @@ export class BexioClient {
     data?: unknown
   ): Promise<T> {
     BexioClient.assertSafeEndpoint(endpoint);
+    if (BexioClient.needsPaging(method, endpoint, params)) {
+      return (await this.fetchLimit(
+        (p) => this.makeRequest(method, endpoint, p, data),
+        params as Record<string, unknown>,
+        BexioClient.pageCap(endpoint)
+      )) as T;
+    }
     if (method === "POST" && /\/search$/.test(endpoint)) data = normalizeSearchCriteria(data);
     logger.debug(`${method} ${endpoint}`, { params, hasData: !!data });
     const response: AxiosResponse<T> = await this.client.request({
@@ -346,6 +436,13 @@ export class BexioClient {
     data?: unknown
   ): Promise<T> {
     BexioClient.assertSafeEndpoint(endpoint);
+    if ((version === "2.0" || version === "3.0") && BexioClient.needsPaging(method, endpoint, params)) {
+      return (await this.fetchLimit(
+        (p) => this.makeVersionedRequest(version, method, endpoint, p, data),
+        params as Record<string, unknown>,
+        BexioClient.pageCap(endpoint)
+      )) as T;
+    }
     if (method === "POST" && /\/search$/.test(endpoint)) data = normalizeSearchCriteria(data);
     const url = `https://api.bexio.com/${version}/${endpoint}`;
     logger.debug(`${method} ${url}`, { params, hasData: !!data });
@@ -405,7 +502,7 @@ export class BexioClient {
   }
 
   async getContactSector(sectorId: number): Promise<unknown> {
-    const sectors = (await this.makeRequest("GET", "/contact_branch")) as Array<{ id?: number }>;
+    const sectors = (await this.listAllV2("/contact_branch")) as Array<{ id?: number }>;
     return sectors.find((s) => s.id === sectorId) ?? null;
   }
 
@@ -759,10 +856,7 @@ export class BexioClient {
   }
 
   async searchOrdersByContactId(contactId: number): Promise<unknown[]> {
-    const searchParams = [
-      { field: "contact_id", operator: "=", value: contactId.toString() },
-    ];
-    return this.makeRequest("POST", "/kb_order/search", undefined, searchParams);
+    return this.searchByContactIds("/kb_order", [contactId]);
   }
 
   async createDeliveryFromOrder(orderId: number): Promise<unknown> {
@@ -805,6 +899,19 @@ export class BexioClient {
     return this.makeRequest("DELETE", `/kb_order/${orderId}/repetition`);
   }
 
+  /**
+   * Documents (path "/kb_invoice", "/kb_offer", "/kb_order") of any of the given contacts,
+   * in one search with criteria "in" (verified live). Without a limit, every match is
+   * read page by page; bexio alone returns only 500.
+   */
+  async searchByContactIds(path: string, contactIds: number[], limit?: number): Promise<unknown[]> {
+    if (contactIds.length === 0) return [];
+    const criteria = [{ field: "contact_id", value: contactIds, criteria: "in" }];
+    const order = { order_by: "id_desc" }; // newest first, so a limit keeps the recent ones
+    if (limit) return this.makeRequest("POST", `${path}/search`, { ...order, limit }, criteria);
+    return this.fetchAll((p) => this.makeRequest("POST", `${path}/search`, { ...order, ...p }, criteria));
+  }
+
   // ===== CONTACTS =====
   async listContacts(params: ContactSearchParams = {}): Promise<unknown[]> {
     const searchParams: Record<string, unknown> = {
@@ -817,6 +924,9 @@ export class BexioClient {
     }
     if (params.contact_type_id) {
       searchParams["contact_type_id"] = params.contact_type_id;
+    }
+    if (params.order_by) {
+      searchParams["order_by"] = params.order_by;
     }
 
     return this.makeRequest("GET", "/contact", searchParams);
@@ -858,7 +968,7 @@ export class BexioClient {
     const searchCriteria: SearchCriteria[] = [
       { field: "name_1", value: name, criteria: "like" },
     ];
-    return this.advancedSearchContacts(searchCriteria, 100);
+    return this.advancedSearchContacts(searchCriteria, BexioClient.MAX_PAGE);
   }
 
   async updateContact(
@@ -920,10 +1030,7 @@ export class BexioClient {
   }
 
   async searchQuotesByContactId(contactId: number): Promise<unknown[]> {
-    const searchParams = [
-      { field: "contact_id", operator: "=", value: contactId.toString() },
-    ];
-    return this.makeRequest("POST", "/kb_offer/search", undefined, searchParams);
+    return this.searchByContactIds("/kb_offer", [contactId]);
   }
 
   async issueQuote(quoteId: number): Promise<unknown> {
@@ -1011,30 +1118,16 @@ export class BexioClient {
     return this.makeRequest("POST", "/kb_invoice", undefined, data);
   }
 
-  async listAllInvoices(chunkSize = 100): Promise<unknown[]> {
+  /**
+   * Every invoice, page by page. Was capped at offset 10000 with pages of 100, so
+   * reports, open/overdue lists and the dashboard silently ignored newer invoices in
+   * large companies and needed 100 calls for 10000 invoices.
+   */
+  async listAllInvoices(chunkSize: number = BexioClient.MAX_PAGE): Promise<unknown[]> {
     if (chunkSize <= 0) {
       throw McpError.validation("chunk_size must be positive");
     }
-
-    const invoices: unknown[] = [];
-    let offset = 0;
-
-    while (offset < 10000) {
-      const batch = await this.listInvoices({ limit: chunkSize, offset });
-      if (!Array.isArray(batch) || batch.length === 0) {
-        break;
-      }
-
-      invoices.push(...batch);
-
-      if (batch.length < chunkSize) {
-        break;
-      }
-
-      offset += chunkSize;
-    }
-
-    return invoices;
+    return this.fetchAll((p) => this.listInvoices(p), chunkSize);
   }
 
   async searchInvoices(params: InvoiceSearchParams): Promise<unknown[]> {
@@ -1406,30 +1499,41 @@ export class BexioClient {
   }
 
   // ===== SEARCH REMINDERS =====
-  async searchReminders(searchParams: Record<string, unknown>): Promise<unknown[]> {
-    // Search across all invoices to find reminders matching criteria
-    // This is a computed operation - get all recent invoices and their reminders
-    const invoices = await this.listAllInvoices(100);
-    const allReminders: unknown[] = [];
-
-    for (const invoice of invoices.slice(0, 50)) {
-      const invoiceId = (invoice as { id?: number }).id;
-      if (invoiceId) {
-        try {
-          const reminders = await this.listReminders(invoiceId);
-          allReminders.push(
-            ...(reminders as unknown[]).map((r) => ({
-              ...(r as object),
-              invoice_id: invoiceId,
-            }))
-          );
-        } catch {
-          // Invoice may not have reminders, skip
-        }
+  async searchReminders(_searchParams: Record<string, unknown> = {}): Promise<unknown[]> {
+    // bexio has no list of all reminders, only GET /kb_invoice/{id}/kb_reminder. This
+    // looked at the 50 oldest invoices only, so newer reminders were never found. A
+    // reminder can only exist for an issued invoice (not a draft) whose due date has
+    // passed, so ask exactly those, newest first, a few at a time.
+    const today = new Date().toISOString().slice(0, 10);
+    const candidates = (await this.listAllInvoices())
+      .map((inv) => inv as { id?: number; kb_item_status_id?: number; is_valid_to?: string })
+      .filter((inv) => inv.id && inv.kb_item_status_id !== 7 && inv.is_valid_to && inv.is_valid_to < today)
+      .sort((x, y) => (y.id as number) - (x.id as number));
+    const perInvoice = await BexioClient.mapLimit(candidates, 5, async (inv) => {
+      try {
+        const reminders = (await this.listReminders(inv.id as number)) as unknown[];
+        return Array.isArray(reminders)
+          ? reminders.map((r) => ({ ...(r as object), invoice_id: inv.id }))
+          : [];
+      } catch {
+        return []; // invoice without reminders or not accessible
       }
-    }
+    });
+    return perInvoice.flat();
+  }
 
-    return allReminders;
+  /** Run fn over items with at most `limit` calls in flight; results keep the input order. */
+  static async mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+    const results = new Array<R>(items.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await fn(items[i]);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    return results;
   }
 
   async getRemindersSentThisWeek(): Promise<unknown[]> {
@@ -1455,7 +1559,7 @@ export class BexioClient {
     groupBy?: string
   ): Promise<unknown> {
     // Compute revenue from paid invoices in date range
-    const invoices = await this.listAllInvoices(100);
+    const invoices = await this.listAllInvoices();
     const filteredInvoices = invoices.filter((inv) => {
       const invoice = inv as {
         is_valid_from?: string;
@@ -1468,10 +1572,11 @@ export class BexioClient {
       return invDate >= startDate && invDate <= endDate;
     });
 
-    const totalRevenue = filteredInvoices.reduce((sum: number, inv) => {
-      const total = (inv as { total?: number }).total ?? 0;
-      return sum + total;
-    }, 0);
+    // bexio returns amounts as strings ("827.50"): adding them to a number
+    // concatenated text ("0827.50150.00") instead of summing.
+    const totalRevenue = BexioClient.round2(
+      filteredInvoices.reduce((sum: number, inv) => sum + BexioClient.amount((inv as { total?: unknown }).total), 0)
+    );
 
     return {
       start_date: startDate,
@@ -1487,7 +1592,7 @@ export class BexioClient {
     endDate: string,
     limit = 10
   ): Promise<unknown[]> {
-    const invoices = await this.listAllInvoices(100);
+    const invoices = await this.listAllInvoices();
     const customerRevenue: Record<number, { contact_id: number; total: number; count: number }> =
       {};
 
@@ -1495,7 +1600,7 @@ export class BexioClient {
       const invoice = inv as {
         contact_id?: number;
         is_valid_from?: string;
-        total?: number;
+        total?: unknown;
         kb_item_status_id?: number;
       };
       if (
@@ -1512,7 +1617,9 @@ export class BexioClient {
             count: 0,
           };
         }
-        customerRevenue[invoice.contact_id].total += invoice.total ?? 0;
+        customerRevenue[invoice.contact_id].total = BexioClient.round2(
+          customerRevenue[invoice.contact_id].total + BexioClient.amount(invoice.total)
+        );
         customerRevenue[invoice.contact_id].count += 1;
       }
     });
@@ -1526,7 +1633,7 @@ export class BexioClient {
     startDate: string,
     endDate: string
   ): Promise<unknown> {
-    const invoices = await this.listAllInvoices(100);
+    const invoices = await this.listAllInvoices();
     const statusCounts: Record<number, number> = {};
 
     invoices.forEach((inv) => {
@@ -1582,8 +1689,18 @@ export class BexioClient {
    */
   static readonly OPEN_INVOICE_STATUSES = new Set([8, 16, 31]);
 
+  /** bexio amounts arrive as strings ("827.50"); anything unparsable counts as 0. */
+  static amount(value: unknown): number {
+    const n = typeof value === "number" ? value : parseFloat(String(value ?? ""));
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  static round2(n: number): number {
+    return Math.round(n * 100) / 100;
+  }
+
   async getOpenInvoices(): Promise<unknown[]> {
-    const invoices = await this.listAllInvoices(100);
+    const invoices = await this.listAllInvoices();
     return invoices.filter((inv) =>
       BexioClient.OPEN_INVOICE_STATUSES.has(Number((inv as { kb_item_status_id?: number }).kb_item_status_id))
     );
@@ -1591,7 +1708,7 @@ export class BexioClient {
 
   async getOverdueInvoices(): Promise<unknown[]> {
     const today = new Date().toISOString().split("T")[0];
-    const invoices = await this.listAllInvoices(100);
+    const invoices = await this.listAllInvoices();
 
     return invoices.filter((inv) => {
       const invoice = inv as {
@@ -1615,7 +1732,7 @@ export class BexioClient {
     const today = now.toISOString().split("T")[0];
     const weekEnd = endOfWeek.toISOString().split("T")[0];
 
-    const invoices = await this.listAllInvoices(100);
+    const invoices = await this.listAllInvoices();
 
     return invoices.filter((inv) => {
       const invoice = inv as {
@@ -1944,19 +2061,46 @@ export class BexioClient {
   }
 
   async getManualEntry(entryId: number): Promise<unknown> {
-    // Bexio's v3.0 API has no single-entry "show" endpoint for manual entries,
-    // so fetch the list and find the entry by id. A large page covers typical
-    // datasets; returns null when not found so the handler can report notFound.
-    const entries = await this.makeVersionedRequest<Array<{ id?: number }>>(
-      "3.0",
-      "GET",
-      "accounting/manual_entries",
-      { limit: 2000, offset: 0 }
-    );
-    if (Array.isArray(entries)) {
-      return entries.find((entry) => entry?.id === entryId) ?? null;
+    // bexio's v3.0 API has no single-entry GET for manual entries, so the entry comes
+    // from the list. Reading one page of 2000 found only the 2000 oldest entries; every
+    // newer one was "not found" (seen live with 3448 entries). Reading every page is no
+    // answer either: bexio needs ~15 ms per manual entry (2000 rows = 31 s).
+    // Sorted newest first (order_by=id_desc), ids fall strictly with the offset, so:
+    // 1. one small page of the newest entries (most lookups are recent ones);
+    // 2. otherwise a binary search over the offset with 1-row requests (~12 for 4000).
+    type Entry = { id?: number };
+    const at = async (offset: number, limit: number): Promise<Entry[]> => {
+      const rows = await this.makeVersionedRequest<unknown>("3.0", "GET", "accounting/manual_entries", {
+        limit,
+        offset,
+        order_by: "id_desc",
+      });
+      return Array.isArray(rows) ? (rows as Entry[]) : [];
+    };
+    const HEAD = 100;
+    const head = await at(0, HEAD);
+    const inHead = head.find((e) => e?.id === entryId);
+    if (inHead) return inHead;
+    const lastId = head[head.length - 1]?.id;
+    if (head.length < HEAD || typeof lastId !== "number" || lastId < entryId) return null;
+
+    // The entry, if it exists, sits at an offset in [HEAD, HEAD - 1 + (lastId - entryId)]:
+    // each step down the list lowers the id by at least 1.
+    let lo = HEAD;
+    let hi = HEAD - 1 + (lastId - entryId);
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      const [row] = await at(mid, 1);
+      if (!row || typeof row.id !== "number" || row.id <= entryId) {
+        if (row?.id === entryId) return row;
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
     }
-    return null;
+    // A few rows around the spot, in case entries were added meanwhile (they shift offsets).
+    const near = await at(Math.max(0, lo - 2), 5);
+    return near.find((e) => e?.id === entryId) ?? null;
   }
 
   async createManualEntry(data: {
@@ -2118,7 +2262,7 @@ export class BexioClient {
     opts: { pageSize?: number; maxPages?: number; accountUuid?: string } = {}
   ): Promise<{ scanned: number; matched: number; truncated: boolean; serverSideFilter: boolean }> {
     const PAGE = opts.pageSize ?? 2000;
-    const MAX_PAGES = opts.maxPages ?? 500;
+    const MAX_PAGES = opts.maxPages ?? Number.POSITIVE_INFINITY;
 
     let scanned = 0;
     let matched = 0;
@@ -2331,12 +2475,8 @@ export class BexioClient {
       number,
       { account_no: number | string; name: string; account_group_id?: number; uuid?: string }
     >();
-    const PAGE = 2000;
-    let offset = 0;
-    for (let page = 0; page < 10; page++) {
-      const batch = (await this.listAccounts({ limit: PAGE, offset })) as Array<Record<string, unknown>>;
-      if (!Array.isArray(batch) || batch.length === 0) break;
-      for (const a of batch) {
+    for await (const batch of this.pages((p) => this.listAccounts(p))) {
+      for (const a of batch as Array<Record<string, unknown>>) {
         const id = Number(a["id"]);
         if (Number.isFinite(id)) {
           map.set(id, {
@@ -2347,15 +2487,50 @@ export class BexioClient {
           });
         }
       }
-      if (batch.length < PAGE) break;
-      offset += PAGE;
     }
     return map;
   }
 
+  /**
+   * A v4.0 list. bexio pages these with `page` and rejects limit > 500, so a larger
+   * limit (or an offset that is not a multiple of the limit) is served from 500-row
+   * pages and cut to the requested window. The response keeps bexio's shape: a plain
+   * array, or an object whose `data` holds the rows.
+   */
+  private async v4List(
+    path: string,
+    params: { limit?: number; offset?: number; page?: number },
+    extra: Record<string, unknown> = {}
+  ): Promise<unknown[]> {
+    const limit = Math.max(1, Math.floor(params.limit ?? 100));
+    const offset = Math.max(0, Math.floor(params.offset ?? 0));
+    if (params.page !== undefined || (limit <= BexioClient.MAX_PAGE_V4 && offset % limit === 0)) {
+      return this.makeVersionedRequest("4.0", "GET", path, { ...extra, ...v4Paging(params) });
+    }
+    const size = BexioClient.MAX_PAGE_V4;
+    let page = Math.floor(offset / size) + 1;
+    let skip = offset % size;
+    let first: unknown;
+    const rows: unknown[] = [];
+    while (rows.length < limit) {
+      const res = await this.makeVersionedRequest<unknown>("4.0", "GET", path, { ...extra, limit: size, page });
+      first ??= res;
+      const data = Array.isArray(res) ? res : (res as { data?: unknown })?.data;
+      if (!Array.isArray(data)) return res as unknown[];
+      rows.push(...data.slice(skip));
+      skip = 0;
+      if (data.length < size) break;
+      page++;
+    }
+    const window = rows.slice(0, limit);
+    if (Array.isArray(first)) return window;
+    const { paging: _paging, ...rest } = first as Record<string, unknown>;
+    return { ...rest, data: window } as unknown as unknown[];
+  }
+
   // ===== BILLS (Creditor Invoices - PURCH-01, v4.0 API) =====
   async listBills(params: PaginationParams & { page?: number } = {}): Promise<unknown[]> {
-    return this.makeVersionedRequest("4.0", "GET", "purchase/bills", v4Paging(params));
+    return this.v4List("purchase/bills", params);
   }
 
   async getBill(billId: string): Promise<unknown> {
@@ -2376,13 +2551,13 @@ export class BexioClient {
 
   async searchBills(searchParams: Record<string, unknown>[], queryParams?: { limit?: number; offset?: number; page?: number }): Promise<unknown[]> {
     // Bexio v4.0 bills API does not support POST /search — use GET with query params.
-    const params: Record<string, unknown> = { ...v4Paging(queryParams) };
+    const filters: Record<string, unknown> = {};
     for (const criterion of searchParams) {
       if (criterion.field && criterion.value !== undefined) {
-        params[criterion.field as string] = criterion.value;
+        filters[criterion.field as string] = criterion.value;
       }
     }
-    return this.makeVersionedRequest("4.0", "GET", "purchase/bills", params);
+    return this.v4List("purchase/bills", queryParams ?? {}, filters);
   }
 
   async issueBill(billId: string): Promise<unknown> {
@@ -2420,7 +2595,7 @@ export class BexioClient {
 
   // ===== EXPENSES (PURCH-02, v4.0 API) =====
   async listExpenses(params: PaginationParams & { page?: number } = {}): Promise<unknown[]> {
-    return this.makeVersionedRequest("4.0", "GET", "expenses", v4Paging(params));
+    return this.v4List("expenses", params);
   }
 
   async getExpense(expenseId: string): Promise<unknown> {
@@ -2478,10 +2653,7 @@ export class BexioClient {
   // ===== OUTGOING PAYMENTS (PURCH-04, v4.0 API, flat endpoint) =====
   async listOutgoingPayments(params: PaginationParams & { bill_id?: string; page?: number } = {}): Promise<unknown[]> {
     const { bill_id, ...paging } = params;
-    return this.makeVersionedRequest("4.0", "GET", "purchase/outgoing-payments", {
-      ...(bill_id ? { bill_id } : {}),
-      ...v4Paging(paging),
-    });
+    return this.v4List("purchase/outgoing-payments", paging, bill_id ? { bill_id } : {});
   }
 
   async getOutgoingPayment(paymentId: string): Promise<unknown> {

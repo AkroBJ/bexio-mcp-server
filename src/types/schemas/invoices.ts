@@ -5,6 +5,7 @@
 
 import { SendEmailShape } from "../../shared/send-email.js";
 import { z } from "zod";
+import { OrderBySchema } from "../common.js";
 
 import { DocumentPositionSchema } from "./document-position.js";
 
@@ -52,13 +53,14 @@ export type InvoiceCreate = z.infer<typeof InvoiceCreateSchema>;
 export const ListInvoicesParamsSchema = z.object({
   limit: z.number().int().positive().default(50),
   offset: z.number().int().min(0).default(0),
+  order_by: OrderBySchema,
 });
 
 export type ListInvoicesParams = z.infer<typeof ListInvoicesParamsSchema>;
 
 // List all invoices (auto-pagination)
 export const ListAllInvoicesParamsSchema = z.object({
-  chunk_size: z.number().int().positive().default(100),
+  chunk_size: z.number().int().positive().default(2000),
 });
 
 export type ListAllInvoicesParams = z.infer<typeof ListAllInvoicesParamsSchema>;

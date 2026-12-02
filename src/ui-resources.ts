@@ -155,7 +155,7 @@ export function registerUIResources(server: McpServer, getClient: () => BexioCli
       const [openInvoices, overdueInvoices, contacts] = await Promise.all([
         getClient().getOpenInvoices(),
         getClient().getOverdueInvoices(),
-        getClient().listContacts({ limit: 5 }),
+        getClient().listContacts({ limit: 5, order_by: "id_desc" }), // newest, not the 5 oldest
       ]);
 
       // Calculate totals

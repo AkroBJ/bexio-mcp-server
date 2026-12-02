@@ -4,12 +4,13 @@
  */
 
 import { z } from "zod";
-import { SearchCriteriaSchema, PaginationParams } from "../common.js";
+import { OrderBySchema, SearchCriteriaSchema, PaginationParams } from "../common.js";
 
 // List contacts with optional filtering
 export const ListContactsParamsSchema = z.object({
   limit: z.number().int().positive().default(50),
   offset: z.number().int().min(0).default(0),
+  order_by: OrderBySchema,
   search_term: z.string().optional(),
   contact_type_id: z.number().int().positive().optional(),
 });

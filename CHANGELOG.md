@@ -5,6 +5,51 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Manual entries after the first 2000 were unreachable.** `get_manual_entry` and
+  `update_manual_entry` read one page of 2000 (the oldest) and answered "not found" for
+  every newer entry (seen live: 3448 entries, ids 2243-3748 unreachable). The lookup now
+  checks the 100 newest entries and otherwise binary-searches the id-sorted list with
+  1-row requests: 1-3 s for any entry live (before: 20-28 s, and wrong).
+- **No hard row caps any more.** bexio returns at most 2000 rows per v2.0/v3.0 call (500
+  without a limit) and 500 per v4.0 call, cutting larger limits silently. Removed or
+  replaced every fixed cap:
+  - `list_all_invoices` and everything built on it (open/overdue invoices, revenue and
+    status reports, top customers, due this week, dashboard) stopped at 10000 invoices
+    and needed 100 calls per 10000; now all invoices in pages of 2000.
+  - Lookups that fall back to a full list (`get_language`, `get_payment_type`,
+    `get_business_activity`, `get_communication_type`, `get_project_type`,
+    `get_project_status`, `get_account`, `search_deliveries`) stopped at 20000 rows.
+  - The chart of accounts for `get_account_balances` stopped at 20000 accounts; the
+    journal scan at 1 million rows.
+  - `get_contact_sector` read bexio's default page of 500.
+- **A `limit` above bexio's per-call cap is served page by page** (v2.0/v3.0 lists and
+  searches, v4.0 bills, expenses and outgoing payments). Before, limit=5000 returned
+  2000 rows and a following call with offset=5000 skipped rows 2000-4999 unnoticed.
+  v4.0 tools no longer reject limit > 500, and an offset that is not a multiple of the
+  limit now returns the right window.
+- **Manual entries are read in pages of 500.** bexio needs ~15 ms per manual entry; a
+  page of 2000 took 31 s live, past the 30 s request timeout.
+- `search_reminders` / `get_reminders_sent_this_week` asked only the 50 oldest invoices,
+  so recent reminders were never found. Now every issued invoice whose due date has
+  passed, newest first, 5 requests at a time.
+- `search_invoices_by_customer`, `search_quotes_by_customer`, `search_orders_by_customer`
+  searched only the first 5 matching contacts (and 100 contacts at most), quotes and
+  orders only bexio's default 500 per contact. Now one search with criteria `in` over all
+  matching contacts, newest first.
+- Revenue reports (`get_revenue_report`, `get_monthly_revenue_report`,
+  `get_customer_revenue_report`, `get_top_customers_by_revenue`) added bexio's amounts,
+  which are strings, as text: total_revenue came out as "01972.830000452.94…" and
+  customers were ranked by that text (seen live). Now numbers, rounded to cents.
+- The dashboard panel listed the 5 oldest contacts as "recent".
+
+### Added
+- `order_by` on `list_manual_entries`, `list_invoices`, `list_quotes`, `list_orders`,
+  `list_contacts`, `list_deliveries`, `list_items`, `list_files`, e.g. `id_desc` for
+  newest first (bexio's default is oldest first).
+
 ## [3.0.0] - 2026-12-01
 
 **Akrodyn edition.** First release maintained by Akrodyn GmbH. It builds on Lukas Hertig's
@@ -528,6 +573,7 @@ Initial implementation by [Sebastian Bryner](https://www.linkedin.com/in/sebasti
 - MCP SDK 0.5.0 integration
 - Basic Bexio API client
 
+[Unreleased]: https://github.com/AkroBJ/bexio-mcp-server/compare/v3.0.0...HEAD
 [3.0.0]: https://github.com/AkroBJ/bexio-mcp-server/releases/tag/v3.0.0
 [2.2.0]: https://github.com/promptpartner/bexio-mcp-server/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/promptpartner/bexio-mcp-server/compare/v2.0.11...v2.1.0

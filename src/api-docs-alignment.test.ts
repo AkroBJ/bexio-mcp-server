@@ -130,10 +130,10 @@ describe("search bodies use bexio's `criteria` key (was `operator`, ignored -> '
     return { client, sent };
   }
 
-  it("an exact contact_id search stays exact", async () => {
+  it("a contact_id search is exact (criteria 'in' with the ids, never 'like')", async () => {
     const { client, sent } = realClient();
     await client.searchOrdersByContactId(5);
-    expect(sent[0]).toEqual([{ field: "contact_id", value: "5", criteria: "=" }]);
+    expect(sent[0]).toEqual([{ field: "contact_id", value: [5], criteria: "in" }]);
   });
 
   it("search_invoices maps LIKE + %wildcards% to bexio's partial match", async () => {

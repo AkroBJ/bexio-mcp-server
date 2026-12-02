@@ -8,7 +8,7 @@
 
 import { z } from "zod";
 import { UploadSourceShape, refineUploadSource } from "./files.js";
-import { SearchCriteriaSchema } from "../common.js";
+import { OrderBySchema, SearchCriteriaSchema } from "../common.js";
 
 // ===== ACCOUNTS - Chart of Accounts (ACCT-01) =====
 
@@ -75,6 +75,7 @@ export type ListBusinessYearsParams = z.infer<typeof ListBusinessYearsParamsSche
 export const ListManualEntriesParamsSchema = z.object({
   limit: z.number().int().positive().default(100),
   offset: z.number().int().min(0).default(0),
+  order_by: OrderBySchema,
 });
 
 export type ListManualEntriesParams = z.infer<typeof ListManualEntriesParamsSchema>;

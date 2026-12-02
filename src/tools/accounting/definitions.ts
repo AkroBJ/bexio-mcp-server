@@ -168,6 +168,10 @@ export const toolDefinitions: Tool[] = [
     inputSchema: {
       type: "object",
       properties: {
+        order_by: {
+          type: "string",
+          description: "Sort order: 'id_desc' for newest first, or a field with _asc/_desc (bexio default: oldest first, by id)",
+        },
         limit: {
           type: "integer",
           description: "Maximum number of results to return (default: 100)",

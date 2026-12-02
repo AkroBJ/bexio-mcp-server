@@ -90,27 +90,11 @@ export const handlers: Record<string, HandlerFn> = {
       };
     }
 
-    // Step 2: Search invoices for each contact (limit to first 5)
-    const allInvoices: unknown[] = [];
-
-    for (const contact of contacts.slice(0, 5)) {
-      const contactId = (contact as { id?: number }).id;
-      if (contactId) {
-        const searchParams: InvoiceSearchParams = {
-          filters: [
-            {
-              field: "contact_id",
-              operator: "=",
-              value: contactId.toString(),
-            },
-          ],
-          limit: params.limit,
-        };
-
-        const invoices = await client.searchInvoices(searchParams);
-        allInvoices.push(...(invoices as unknown[]));
-      }
-    }
+    // Step 2: one search over all matching contacts (was: only the first 5 contacts)
+    const contactIds = contacts
+      .map((c) => (c as { id?: number }).id)
+      .filter((id): id is number => typeof id === "number");
+    const allInvoices = await client.searchByContactIds("/kb_invoice", contactIds, params.limit);
 
     return {
       invoices: allInvoices,
