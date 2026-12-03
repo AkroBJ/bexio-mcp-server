@@ -5,7 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.1.0] - 2026-12-03
+
+Fixes a bug reported from production use: manual entries after the first 2000 could not be
+read or changed. The analysis found more fixed row limits of the same kind and a
+calculation error in the revenue reports; all are fixed and verified against the live
+bexio API (`docs/LIVE-TEST-REPORT.md`, section 7).
 
 ### Fixed
 - **Manual entries after the first 2000 were unreachable.** `get_manual_entry` and
@@ -573,7 +578,7 @@ Initial implementation by [Sebastian Bryner](https://www.linkedin.com/in/sebasti
 - MCP SDK 0.5.0 integration
 - Basic Bexio API client
 
-[Unreleased]: https://github.com/AkroBJ/bexio-mcp-server/compare/v3.0.0...HEAD
+[3.1.0]: https://github.com/AkroBJ/bexio-mcp-server/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/AkroBJ/bexio-mcp-server/releases/tag/v3.0.0
 [2.2.0]: https://github.com/promptpartner/bexio-mcp-server/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/promptpartner/bexio-mcp-server/compare/v2.0.11...v2.1.0

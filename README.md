@@ -80,7 +80,7 @@ over HTTP (the client library n8n and most HTTP clients build on).
 
 ## Quick start: Claude Desktop
 
-1. **Download** `bexio-mcp-server-3.0.0.mcpb` from the
+1. **Download** the `.mcpb` file (e.g. `bexio-mcp-server-3.1.0.mcpb`) from the
    [latest release](https://github.com/AkroBJ/bexio-mcp-server/releases/latest).
 2. **Install** it: double-click the file (or drag it onto the Claude Desktop window). Or go to
    **Settings → Extensions → Advanced settings → Install Extension…** and select it.
@@ -92,7 +92,7 @@ over HTTP (the client library n8n and most HTTP clients build on).
 5. Ask Claude something, e.g. *"Show me all open invoices in bexio."*
 
 No Node.js installation is needed for the extension: Claude Desktop runs it with its built-in
-Node.js. Installing 3.0.0 replaces an earlier version of the bexio extension; check its
+Node.js. Installing a new version replaces the earlier bexio extension; check its
 settings afterwards.
 
 ## Authentication

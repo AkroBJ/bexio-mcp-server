@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "bexio-mcp-server",
   "display_name": "Bexio",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Connect Claude to your bexio accounting: 347 tools for invoices, contacts, projects, banking and accounting, tested against the live bexio API. OAuth or API token, multiple companies. Maintained by Akrodyn GmbH; based on the original by Lukas Hertig, upgraded to run stable and extended.",
   "author": {
     "name": "Akrodyn GmbH",

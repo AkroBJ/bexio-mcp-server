@@ -1,6 +1,6 @@
 {
   "name": "@akrodyn/bexio-mcp-server",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "mcpName": "io.github.AkroBJ/bexio-mcp-server",
   "description": "Swiss accounting integration for bexio via MCP, maintained by Akrodyn GmbH. Based on Lukas Hertig's original, upgraded to run stable and extended. 347 tools, tested against the live bexio API.",
   "main": "dist/index.js",

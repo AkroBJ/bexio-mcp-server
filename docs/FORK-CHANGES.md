@@ -247,6 +247,11 @@ Version 3.0.0 in `src/package.json`, `src/package-lock.json`, `manifest.json`, `
 `io.github.AkroBJ/bexio-mcp-server`. Release notes: `docs/releases/v3.0.0.md`; steps:
 `docs/RELEASING.md`.
 
+## Release 3.1.0
+
+Step 17 (row limits). Version 3.1.0 in the five places listed under Release 3.0.0. Release
+notes: `docs/releases/v3.1.0.md`.
+
 ## Before the next release
 
 - Run the live scripts in `src/scripts/live/` against the test company (never the production
