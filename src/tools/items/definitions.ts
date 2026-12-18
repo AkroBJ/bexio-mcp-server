@@ -68,11 +68,57 @@ export const toolDefinitions: Tool[] = [
             tax_expense_id: { type: "integer", description: "Input tax (list_taxes, type pre_tax_*)" },
             account_id: { type: "integer", description: "Revenue account (list_accounts)" },
             expense_account_id: { type: "integer", description: "Expense account (list_accounts)" },
+            is_stock: { type: "boolean", description: "Manage stock for this item (needs the stock_edit scope)" },
+            stock_nr: {
+              type: "number",
+              description: "Opening stock. bexio accepts it only here, when the item is created: it cannot be changed through the API afterwards",
+            },
+            stock_min_nr: { type: "number", description: "Minimum stock (reorder level)" },
+            stock_id: { type: "integer", description: "Stock location (list_stock_locations)" },
+            stock_place_id: { type: "integer", description: "Stock area (list_stock_areas)" },
           },
           required: ["intern_name"],
         },
       },
       required: ["item_data"],
+    },
+  },
+  {
+    name: "get_stock_overview",
+    description:
+      "Inventory list: every stock-managed item with stock, reserved, available, ordered and minimum quantity, whether it is below its minimum, and its value at purchase price. Use it for a stock count sheet or a reorder check.",
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: "object",
+      properties: {
+        only_below_min: { type: "boolean", description: "Only items whose stock is below their minimum (default false)" },
+        intern_code_prefix: { type: "string", description: "Only items whose intern_code starts with this (case-insensitive)" },
+      },
+    },
+  },
+  {
+    name: "compare_stock_count",
+    description:
+      "Compare a physical stock count (inventory) with bexio's stock: returns per item the difference, its value at purchase price and what to book, plus totals. Read only. bexio's API cannot set stock quantities after an item is created, so the differences are booked in bexio itself.",
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: "object",
+      properties: {
+        counts: {
+          type: "array",
+          description: "Counted quantities, one entry per item",
+          items: {
+            type: "object",
+            properties: {
+              item_id: { type: "integer", description: "Item ID (or give intern_code)" },
+              intern_code: { type: "string", description: "Item number / intern_code (or give item_id)" },
+              counted: { type: "number", description: "Counted quantity" },
+            },
+            required: ["counted"],
+          },
+        },
+      },
+      required: ["counts"],
     },
   },
   {
@@ -138,7 +184,7 @@ export const toolDefinitions: Tool[] = [
         item_data: {
           type: "object",
           description:
-            "Fields to update on the item -- same fields as create_item",
+            "Fields to update on the item -- same fields as create_item, except stock_nr: bexio does not let the API change the stock quantity after creation (use compare_stock_count after a physical count). stock_min_nr, stock_id and stock_place_id can be changed.",
         },
       },
       required: ["item_id", "item_data"],

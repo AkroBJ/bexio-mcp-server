@@ -1,6 +1,6 @@
 # bexio MCP Server (Akrodyn edition)
 
-MCP server that connects Claude Desktop to [Bexio](https://www.bexio.com/), the Swiss accounting platform. 347 tools for invoices, contacts, projects, time tracking, banking, account balances, and more.
+MCP server that connects Claude Desktop to [Bexio](https://www.bexio.com/), the Swiss accounting platform. 349 tools for invoices, contacts, projects, time tracking, banking, account balances, and more.
 
 > **Akrodyn edition.** Maintained by [Akrodyn GmbH](https://akrodyn.com). Built on [bexio-mcp-server](https://github.com/PromptPartner/bexio-mcp-server) by Lukas Hertig: the original was upgraded and now runs stable (security hardening, tools tested against the live bexio API and the bugs found there fixed) and its functionality was extended (OAuth in Claude Desktop, sending, copying and payment workflows, alignment with docs.bexio.com). Full list: [docs/FORK-CHANGES.md](docs/FORK-CHANGES.md).
 
@@ -100,7 +100,7 @@ the health check, stays open).
 
 ## Features
 
-This MCP server provides **347 tools** across all Bexio domains:
+This MCP server provides **349 tools** across all Bexio domains:
 
 ### Contacts & CRM
 - Create, update, search contacts

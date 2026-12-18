@@ -222,7 +222,38 @@ A/B with the same server started like Claude Desktop does (stdio):
 `update_manual_entry` itself was run in TestFirmaMPC (create, update reference_nr, read
 back with the booking line intact, delete). Akrodyn GmbH has no write test, by agreement.
 
-## 8. Not tested live
+## 8. Stock management (2026-12-18)
+
+Question: can stock be corrected through the MCP server, e.g. after a physical count?
+
+bexio's documentation says `stock_nr` "can only be set if no bookings for this product
+have been made". Measured in TestFirmaMPC (token with `stock_edit`):
+
+| Step | Result |
+|---|---|
+| create item `is_stock: true, stock_nr: 10` | 201, stock 10 |
+| edit `stock_nr: 15`, no bookings yet | 422 "Widget schema does not include the following field(s): stock_nr" |
+| order with 3 pieces | reserved 3 |
+| delivery note from the order, issued | stock 10 -> 7 |
+| edit `stock_nr: 20` after the booking | 422, same message |
+| edit `stock_min_nr: 5` | 200 |
+| order with quantity -4 (to raise stock) | 422, minimum 0.0001 |
+| credit voucher with the item | 404, not available in the API |
+| purchase orders | no goods receipt in the API (documentation) |
+| `GET 2.0/stock_booking`, `2.0/article/{id}/stock`, `3.0/stock/bookings`, `3.0/inventory` | 404 |
+
+Result: through the API, stock is set only when an item is created and only lowered by an
+issued delivery note; nothing raises it. Akrodyn GmbH (read-only): 21 of 71 items are
+stock-managed.
+
+New tools, live with the packed server: `get_stock_overview` in Akrodyn GmbH (21 items,
+value at purchase price) and TestFirmaMPC; `compare_stock_count` in both (ok, decrease,
+not found; 23 counted against 25 -> -2, CHF -8.00); `create_item` with opening stock 25;
+`edit_item` with `stock_nr` refused with the explanation, `stock_min_nr` 5 -> 8 accepted.
+The test order 12 and delivery note 4 stay in TestFirmaMPC (bexio refuses to delete a
+delivered order); the test items were deleted.
+
+## 9. Not tested live
 
 
 - Writes in the production company (Akrodyn GmbH): none, by design.

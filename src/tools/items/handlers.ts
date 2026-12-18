@@ -15,7 +15,21 @@ import {
   ListTaxesParamsSchema,
   DeleteTaxParamsSchema,
   GetTaxParamsSchema,
+  GetStockOverviewParamsSchema,
+  CompareStockCountParamsSchema,
 } from "../../types/index.js";
+
+/**
+ * bexio refuses stock_nr on an item edit with a cryptic 422 ("Widget schema does not
+ * include the following field(s): stock_nr"), with or without stock bookings (verified
+ * live). Say what is possible instead of passing that on.
+ */
+export const STOCK_NR_NOT_EDITABLE =
+  "bexio does not let the API change an item's stock quantity (stock_nr) after the item is created, " +
+  "and the API has no stock booking endpoint. Correct the quantity in bexio itself (item, stock). " +
+  "Through the API, stock only goes down when a delivery note for the item is issued. " +
+  "After a physical count, compare_stock_count lists every difference. " +
+  "stock_min_nr, stock_id and stock_place_id can be changed with edit_item.";
 
 export type HandlerFn = (
   client: BexioClient,
@@ -63,7 +77,89 @@ export const handlers: Record<string, HandlerFn> = {
 
   edit_item: async (client, args) => {
     const { item_id, item_data } = EditItemParamsSchema.parse(args);
+    if ("stock_nr" in item_data) throw McpError.validation(STOCK_NR_NOT_EDITABLE);
     return client.editItem(item_id, item_data);
+  },
+
+  get_stock_overview: async (client, args) => {
+    const { only_below_min, intern_code_prefix } = GetStockOverviewParamsSchema.parse(args);
+    const prefix = intern_code_prefix?.toLowerCase();
+    const items = (await client.listStockItems()).filter(
+      (i) => (!only_below_min || i.below_min) && (!prefix || i.intern_code.toLowerCase().startsWith(prefix))
+    );
+    return {
+      items,
+      summary: {
+        items: items.length,
+        below_min: items.filter((i) => i.below_min).length,
+        total_stock_value: Math.round(items.reduce((sum, i) => sum + i.stock_value, 0) * 100) / 100,
+      },
+    };
+  },
+
+  compare_stock_count: async (client, args) => {
+    const { counts } = CompareStockCountParamsSchema.parse(args);
+    const stock = await client.listStockItems();
+    const byId = new Map(stock.map((i) => [i.item_id, i]));
+    const byCode = new Map(stock.map((i) => [i.intern_code.trim().toLowerCase(), i]));
+    const rows = counts.map((c) => {
+      const ref = c.item_id ?? c.intern_code;
+      const item = c.item_id !== undefined ? byId.get(c.item_id) : byCode.get(String(c.intern_code).trim().toLowerCase());
+      if (!item) {
+        return {
+          ref: ref ?? null,
+          counted: c.counted,
+          status: "not_found",
+          note: ref === undefined ? "Give item_id or intern_code." : "No stock-managed item with this id or intern_code.",
+        };
+      }
+      const difference = Math.round((c.counted - item.stock_nr) * 10000) / 10000;
+      const value = Math.round(difference * item.purchase_price * 100) / 100;
+      const base = {
+        item_id: item.item_id,
+        intern_code: item.intern_code,
+        intern_name: item.intern_name,
+        stock_in_bexio: item.stock_nr,
+        counted: c.counted,
+        difference,
+        difference_value: value,
+      };
+      if (difference === 0) return { ...base, status: "ok" };
+      const reservedWarning =
+        c.counted < item.stock_reserved_nr
+          ? ` Counted less than the ${item.stock_reserved_nr} reserved for open orders.`
+          : "";
+      return difference < 0
+        ? {
+            ...base,
+            status: "decrease",
+            note: `Book ${-difference} out in bexio (item, stock correction). Through the API, only an issued delivery note lowers stock.${reservedWarning}`,
+          }
+        : {
+            ...base,
+            status: "increase",
+            note: `Book ${difference} in, in bexio (item, stock correction). bexio's API cannot raise stock.`,
+          };
+    });
+    const diffs = rows.filter((r) => r.status === "decrease" || r.status === "increase") as Array<{ difference_value: number }>;
+    return {
+      rows,
+      summary: {
+        counted_items: rows.length,
+        ok: rows.filter((r) => r.status === "ok").length,
+        decrease: rows.filter((r) => r.status === "decrease").length,
+        increase: rows.filter((r) => r.status === "increase").length,
+        not_found: rows.filter((r) => r.status === "not_found").length,
+        difference_value: Math.round(diffs.reduce((sum, r) => sum + r.difference_value, 0) * 100) / 100,
+        stock_items_not_counted: stock.filter(
+          (i) =>
+            !counts.some(
+              (c) => c.item_id === i.item_id || String(c.intern_code ?? "").trim().toLowerCase() === i.intern_code.trim().toLowerCase()
+            )
+        ).length,
+      },
+      note: "Read only: nothing was changed in bexio. bexio's API cannot set stock quantities after an item is created; book the differences in bexio.",
+    };
   },
 
   delete_item: async (client, args) => {

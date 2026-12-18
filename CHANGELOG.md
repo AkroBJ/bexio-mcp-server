@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `get_stock_overview`: every stock-managed item with stock, reserved, available, ordered
+  and minimum quantity, a below-minimum flag and its value at purchase price.
+- `compare_stock_count`: compares a physical count (by item id or item number) with
+  bexio's stock and returns the differences, their value and what to book. Read only.
+- `create_item` documents the stock fields: `is_stock`, `stock_nr` (opening stock),
+  `stock_min_nr`, `stock_id`, `stock_place_id`.
+
+### Fixed
+- `edit_item` with `stock_nr` passed on bexio's "Widget schema does not include the
+  following field(s): stock_nr" (422). bexio's API sets stock only when an item is created,
+  with or without bookings (verified live; bexio's documentation says otherwise), and has
+  no stock correction endpoint. The tool now explains this and points to
+  `compare_stock_count`; `stock_min_nr`, `stock_id` and `stock_place_id` stay editable.
+
 ## [3.1.0] - 2026-12-03
 
 Fixes a bug reported from production use: manual entries after the first 2000 could not be
@@ -578,6 +595,7 @@ Initial implementation by [Sebastian Bryner](https://www.linkedin.com/in/sebasti
 - MCP SDK 0.5.0 integration
 - Basic Bexio API client
 
+[Unreleased]: https://github.com/AkroBJ/bexio-mcp-server/compare/v3.1.0...HEAD
 [3.1.0]: https://github.com/AkroBJ/bexio-mcp-server/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/AkroBJ/bexio-mcp-server/releases/tag/v3.0.0
 [2.2.0]: https://github.com/promptpartner/bexio-mcp-server/compare/v2.1.0...v2.2.0

@@ -20,7 +20,7 @@
 
 Work with [bexio](https://www.bexio.com/) in plain language: *"Which invoices are overdue?"*,
 *"Create a quote for Sunrise AG with 10 hours of consulting"*, *"Book this receipt as an
-expense"*. The server gives an AI assistant **347 tools** for contacts, invoices, quotes,
+expense"*. The server gives an AI assistant **349 tools** for contacts, invoices, quotes,
 orders, projects, time tracking, banking, accounting, files and payroll, over the
 [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
 
@@ -73,7 +73,7 @@ work, as long as the app or workflow tool around them is an MCP client.
 Tested in this release: Claude Desktop (extension, stdio) and the official MCP SDK client
 over HTTP (the client library n8n and most HTTP clients build on).
 
-> **Many tools.** 347 tools are a lot of context, and some clients limit how many tools they
+> **Many tools.** 349 tools are a lot of context, and some clients limit how many tools they
 > load. Pick only the domains you need with
 > [`BEXIO_ENABLED_CATEGORIES`](#reducing-token-budget--category-whitelist), e.g.
 > `contacts,invoices,quotes,payments`.
@@ -343,7 +343,7 @@ BEXIO_API_TOKEN=your-token node dist/index.js
 
 ## Features
 
-This MCP server provides **347 tools** across all Bexio domains:
+This MCP server provides **349 tools** across all Bexio domains:
 
 ### Contacts & CRM
 - Create, update, search contacts
@@ -356,6 +356,14 @@ This MCP server provides **347 tools** across all Bexio domains:
 - Orders with delivery management
 - Incoming payments tracking
 - Interactive invoice preview (Claude Desktop)
+
+### Items & Stock
+- Items (articles) with prices, taxes, accounts and stock settings
+- Inventory list (`get_stock_overview`): stock, reserved, available, ordered, minimum, value
+- Stock count comparison (`compare_stock_count`): differences after a physical count, with value
+- Stock locations and areas (read)
+- bexio limit: the API sets stock only when an item is created and has no stock correction;
+  issued delivery notes lower stock. Book count differences in bexio itself.
 
 ### Banking & Payments
 - Swiss QR-bill payment support (QR-IBAN)

@@ -24,6 +24,13 @@ export const ItemCreateSchema = z
     tax_id: z.number().int().positive().optional(),
     account_id: z.number().int().positive().optional(),
     expense_account_id: z.number().int().positive().optional(),
+    // Stock (needs the stock_edit scope). stock_nr is the opening stock: bexio accepts
+    // it only when the item is created (verified live: a later edit returns 422).
+    is_stock: z.boolean().optional(),
+    stock_nr: z.number().min(0).optional(),
+    stock_min_nr: z.number().min(0).optional(),
+    stock_id: z.number().int().positive().nullable().optional(),
+    stock_place_id: z.number().int().positive().nullable().optional(),
   })
   .passthrough();
 
@@ -59,6 +66,31 @@ export const EditItemParamsSchema = z.object({
 });
 
 export type EditItemParams = z.infer<typeof EditItemParamsSchema>;
+
+// Stock overview (inventory list)
+export const GetStockOverviewParamsSchema = z.object({
+  only_below_min: z.boolean().default(false),
+  intern_code_prefix: z.string().optional(),
+});
+
+export type GetStockOverviewParams = z.infer<typeof GetStockOverviewParamsSchema>;
+
+// Compare a physical count with bexio's stock
+export const CompareStockCountParamsSchema = z.object({
+  counts: z
+    .array(
+      // item_id or intern_code identifies the item; a count without either is reported
+      // back as not_found rather than rejecting the whole list.
+      z.object({
+        item_id: z.number().int().positive().optional(),
+        intern_code: z.string().min(1).optional(),
+        counted: z.number().min(0),
+      })
+    )
+    .min(1),
+});
+
+export type CompareStockCountParams = z.infer<typeof CompareStockCountParamsSchema>;
 
 // Delete item
 export const DeleteItemParamsSchema = z.object({

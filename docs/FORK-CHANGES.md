@@ -229,6 +229,15 @@ Every full scan goes through `pages()`, which has no row cap and stops if bexio 
 page. Tests: `paging-limits.test.ts` (23) with a fake bexio that applies bexio's caps.
 Live: `docs/LIVE-TEST-REPORT.md` section 7.
 
+## Step 18: Stock management
+
+Question from production use: stock corrections after a physical count. bexio's API
+cannot do that (see `docs/LIVE-TEST-REPORT.md`, section 8): stock is set only when an
+item is created; only an issued delivery note lowers it; nothing raises it. Added what
+the API allows: `get_stock_overview`, `compare_stock_count` (read only), the stock fields
+on `create_item`, and a clear error for `stock_nr` on `edit_item` instead of bexio's 422.
+Tests: `stock-tools.test.ts` (8). Tools: 347 -> 349.
+
 ## New environment variables
 
 | Variable | Default | Purpose |

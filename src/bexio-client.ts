@@ -129,6 +129,23 @@ export function normalizeSearchCriteria(body: unknown): unknown {
   });
 }
 
+/** A stock-managed item as returned by listStockItems(). */
+export interface StockItem {
+  item_id: number;
+  intern_code: string;
+  intern_name: string;
+  stock_nr: number;
+  stock_reserved_nr: number;
+  stock_available_nr: number;
+  stock_ordered_nr: number;
+  stock_min_nr: number;
+  below_min: boolean;
+  purchase_price: number;
+  stock_value: number;
+  stock_id: number | null;
+  stock_place_id: number | null;
+}
+
 export class BexioClient {
   /**
    * bexio v2.0/v3.0 lists and searches return at most 2000 rows per call. A larger
@@ -1258,6 +1275,39 @@ export class BexioClient {
 
   async deleteItem(itemId: number): Promise<unknown> {
     return this.makeRequest("DELETE", `/article/${itemId}`);
+  }
+
+  /**
+   * Every stock-managed item with its quantities as numbers (bexio sends some as strings).
+   * bexio's API has no stock booking endpoint: stock_nr can only be set when an item is
+   * created, and afterwards only documents change it (an issued delivery note lowers it;
+   * nothing in the API raises it). Verified live 2026-12-18.
+   */
+  async listStockItems(): Promise<StockItem[]> {
+    const all = await this.fetchAll((p) => this.listItems(p));
+    return all
+      .map((raw) => raw as Record<string, unknown>)
+      .filter((a) => a.is_stock === true)
+      .map((a) => {
+        const stock = BexioClient.amount(a.stock_nr);
+        const reserved = BexioClient.amount(a.stock_reserved_nr);
+        const min = BexioClient.amount(a.stock_min_nr);
+        return {
+          item_id: Number(a.id),
+          intern_code: String(a.intern_code ?? ""),
+          intern_name: String(a.intern_name ?? ""),
+          stock_nr: stock,
+          stock_reserved_nr: reserved,
+          stock_available_nr: BexioClient.amount(a.stock_available_nr),
+          stock_ordered_nr: BexioClient.amount(a.stock_ordered_nr),
+          stock_min_nr: min,
+          below_min: min > 0 && stock < min,
+          purchase_price: BexioClient.amount(a.purchase_price),
+          stock_value: BexioClient.round2(stock * BexioClient.amount(a.purchase_price)),
+          stock_id: (a.stock_id as number | null) ?? null,
+          stock_place_id: (a.stock_place_id as number | null) ?? null,
+        };
+      });
   }
 
   async searchItems(query: string, limit = 100, field: "intern_name" | "intern_code" = "intern_name"): Promise<unknown[]> {
