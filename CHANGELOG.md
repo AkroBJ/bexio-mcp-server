@@ -5,7 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.2.0] - 2026-12-28
+
+Stock management: an inventory list and a stock count comparison, and the opening stock
+set through `create_item` / `edit_item` as far as bexio's API allows. bexio's API has no
+stock correction: once an item has stock or stock movements, differences after a count
+are booked in bexio itself (verified live and confirmed by bexio support).
 
 ### Added
 - `get_stock_overview`: every stock-managed item with stock, reserved, available, ordered
@@ -598,7 +603,7 @@ Initial implementation by [Sebastian Bryner](https://www.linkedin.com/in/sebasti
 - MCP SDK 0.5.0 integration
 - Basic Bexio API client
 
-[Unreleased]: https://github.com/AkroBJ/bexio-mcp-server/compare/v3.1.0...HEAD
+[3.2.0]: https://github.com/AkroBJ/bexio-mcp-server/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/AkroBJ/bexio-mcp-server/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/AkroBJ/bexio-mcp-server/releases/tag/v3.0.0
 [2.2.0]: https://github.com/promptpartner/bexio-mcp-server/compare/v2.1.0...v2.2.0

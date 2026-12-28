@@ -263,6 +263,11 @@ Version 3.0.0 in `src/package.json`, `src/package-lock.json`, `manifest.json`, `
 Step 17 (row limits). Version 3.1.0 in the five places listed under Release 3.0.0. Release
 notes: `docs/releases/v3.1.0.md`.
 
+## Release 3.2.0
+
+Step 18 (stock management). Version 3.2.0 in the five places listed under Release 3.0.0.
+Release notes: `docs/releases/v3.2.0.md`.
+
 ## Before the next release
 
 - Run the live scripts in `src/scripts/live/` against the test company (never the production
