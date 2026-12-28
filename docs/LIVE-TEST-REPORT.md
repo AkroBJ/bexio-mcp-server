@@ -242,14 +242,31 @@ have been made". Measured in TestFirmaMPC (token with `stock_edit`):
 | purchase orders | no goods receipt in the API (documentation) |
 | `GET 2.0/stock_booking`, `2.0/article/{id}/stock`, `3.0/stock/bookings`, `3.0/inventory` | 404 |
 
-Result: through the API, stock is set only when an item is created and only lowered by an
-issued delivery note; nothing raises it. Akrodyn GmbH (read-only): 21 of 71 items are
-stock-managed.
+bug report to bexio. bexio support answered (2026-12-28): `stock_nr` is the
+opening stock; on an edit it is accepted only while the item's stock is 0 and it has no
+stock movements, so an item created with `stock_nr: 10` refuses it even without a booking.
+The documentation does not describe this fully (recorded internally). There is no endpoint
+to correct stock or record a stock booking; a feature request exists. Verified again in
+TestFirmaMPC on 2026-12-28:
+
+| Step | Result |
+|---|---|
+| create with `is_stock: true`, no `stock_nr` -> edit `stock_nr: 12` | 201 (stock 0) -> 200, stock 12 |
+| second edit `stock_nr: 20` | 422, same message |
+| create with `stock_nr: 0` -> edit `stock_nr: 7` | 201 -> 200, stock 7 |
+| create without `is_stock` -> edit `is_stock: true, stock_nr: 5` | 201 -> 200, stock 5 |
+
+Result: through the API, stock is set once (at creation, or later while it is 0 without
+movements) and afterwards only lowered by an issued delivery note; nothing raises it.
+Akrodyn GmbH (read-only): 21 of 71 items are stock-managed.
 
 New tools, live with the packed server: `get_stock_overview` in Akrodyn GmbH (21 items,
 value at purchase price) and TestFirmaMPC; `compare_stock_count` in both (ok, decrease,
 not found; 23 counted against 25 -> -2, CHF -8.00); `create_item` with opening stock 25;
 `edit_item` with `stock_nr` refused with the explanation, `stock_min_nr` 5 -> 8 accepted.
+After bexio's answer (2026-12-28), with the packed server: `create_item` with `is_stock`
+and no stock, `edit_item` `stock_nr: 12` accepted, `compare_stock_count` 12 -> ok, a second
+`edit_item` `stock_nr: 20` refused with the explanation.
 The test order 12 and delivery note 4 stay in TestFirmaMPC (bexio refuses to delete a
 delivered order); the test items were deleted.
 

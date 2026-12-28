@@ -232,11 +232,13 @@ Live: `docs/LIVE-TEST-REPORT.md` section 7.
 ## Step 18: Stock management
 
 Question from production use: stock corrections after a physical count. bexio's API
-cannot do that (see `docs/LIVE-TEST-REPORT.md`, section 8): stock is set only when an
-item is created; only an issued delivery note lowers it; nothing raises it. Added what
-the API allows: `get_stock_overview`, `compare_stock_count` (read only), the stock fields
-on `create_item`, and a clear error for `stock_nr` on `edit_item` instead of bexio's 422.
-Tests: `stock-tools.test.ts` (8). Tools: 347 -> 349.
+cannot do that (see `docs/LIVE-TEST-REPORT.md`, section 8; confirmed by bexio support,
+2026-12-28): `stock_nr` is the opening stock, set at creation or by one edit while the
+stock is 0 without movements; only an issued delivery note lowers stock afterwards; nothing
+raises it. Added what the API allows: `get_stock_overview`, `compare_stock_count` (read
+only), the stock fields on `create_item`, and an explanation instead of bexio's 422 when
+`edit_item` sets `stock_nr` too late (the edit itself still goes to bexio).
+Tests: `stock-tools.test.ts` (10). Tools: 347 -> 349.
 
 ## New environment variables
 

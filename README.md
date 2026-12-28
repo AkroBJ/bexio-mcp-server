@@ -362,8 +362,9 @@ This MCP server provides **349 tools** across all Bexio domains:
 - Inventory list (`get_stock_overview`): stock, reserved, available, ordered, minimum, value
 - Stock count comparison (`compare_stock_count`): differences after a physical count, with value
 - Stock locations and areas (read)
-- bexio limit: the API sets stock only when an item is created and has no stock correction;
-  issued delivery notes lower stock. Book count differences in bexio itself.
+- bexio limit: the API sets the opening stock once (at creation, or later while the stock
+  is 0 without movements) and has no stock correction; issued delivery notes lower stock.
+  Book count differences in bexio itself.
 
 ### Banking & Payments
 - Swiss QR-bill payment support (QR-IBAN)

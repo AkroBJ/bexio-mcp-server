@@ -1279,9 +1279,10 @@ export class BexioClient {
 
   /**
    * Every stock-managed item with its quantities as numbers (bexio sends some as strings).
-   * bexio's API has no stock booking endpoint: stock_nr can only be set when an item is
-   * created, and afterwards only documents change it (an issued delivery note lowers it;
-   * nothing in the API raises it). Verified live 2026-12-18.
+   * bexio's API has no stock booking endpoint: stock_nr (opening stock) is set once, at
+   * creation or by an edit while the stock is 0 without movements; afterwards only
+   * documents change it (an issued delivery note lowers it; nothing in the API raises it).
+   * Verified live 2026-12-18/28, confirmed by bexio support.
    */
   async listStockItems(): Promise<StockItem[]> {
     const all = await this.fetchAll((p) => this.listItems(p));

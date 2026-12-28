@@ -71,7 +71,7 @@ export const toolDefinitions: Tool[] = [
             is_stock: { type: "boolean", description: "Manage stock for this item (needs the stock_edit scope)" },
             stock_nr: {
               type: "number",
-              description: "Opening stock. bexio accepts it only here, when the item is created: it cannot be changed through the API afterwards",
+              description: "Opening stock. bexio sets it once: here, or later with edit_item while the item's stock is still 0 and has no stock movements. After that the API cannot change it",
             },
             stock_min_nr: { type: "number", description: "Minimum stock (reorder level)" },
             stock_id: { type: "integer", description: "Stock location (list_stock_locations)" },
@@ -99,7 +99,7 @@ export const toolDefinitions: Tool[] = [
   {
     name: "compare_stock_count",
     description:
-      "Compare a physical stock count (inventory) with bexio's stock: returns per item the difference, its value at purchase price and what to book, plus totals. Read only. bexio's API cannot set stock quantities after an item is created, so the differences are booked in bexio itself.",
+      "Compare a physical stock count (inventory) with bexio's stock: returns per item the difference, its value at purchase price and what to book, plus totals. Read only. bexio's API cannot correct stock once an item has stock or stock movements, so the differences are booked in bexio itself.",
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: "object",
@@ -184,7 +184,7 @@ export const toolDefinitions: Tool[] = [
         item_data: {
           type: "object",
           description:
-            "Fields to update on the item -- same fields as create_item, except stock_nr: bexio does not let the API change the stock quantity after creation (use compare_stock_count after a physical count). stock_min_nr, stock_id and stock_place_id can be changed.",
+            "Fields to update on the item -- same fields as create_item. stock_nr (opening stock) is accepted only while the item's stock is 0 and has no stock movements; after that bexio cannot change stock through the API (use compare_stock_count after a physical count). stock_min_nr, stock_id and stock_place_id can always be changed.",
         },
       },
       required: ["item_id", "item_data"],

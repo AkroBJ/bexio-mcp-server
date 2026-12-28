@@ -20,16 +20,18 @@ import {
 } from "../../types/index.js";
 
 /**
- * bexio refuses stock_nr on an item edit with a cryptic 422 ("Widget schema does not
- * include the following field(s): stock_nr"), with or without stock bookings (verified
- * live). Say what is possible instead of passing that on.
+ * stock_nr is the opening stock. bexio accepts it on an edit only while the item's stock
+ * is 0 and it has no stock movements; after that it answers a cryptic 422 ("Widget schema
+ * does not include the following field(s): stock_nr"). Verified live 2026-12-28 and
+ * confirmed by bexio support; the API has no stock correction endpoint.
  */
 export const STOCK_NR_NOT_EDITABLE =
-  "bexio does not let the API change an item's stock quantity (stock_nr) after the item is created, " +
-  "and the API has no stock booking endpoint. Correct the quantity in bexio itself (item, stock). " +
-  "Through the API, stock only goes down when a delivery note for the item is issued. " +
-  "After a physical count, compare_stock_count lists every difference. " +
-  "stock_min_nr, stock_id and stock_place_id can be changed with edit_item.";
+  "bexio sets stock_nr (the opening stock) only once: when the item is created, or later with edit_item " +
+  "while the item's stock is still 0 and has no stock movements. After that the API cannot change the stock " +
+  "quantity, and it has no stock correction or booking endpoint (confirmed by bexio support). " +
+  "Correct the quantity in bexio itself. Through the API, stock only goes down when a delivery note for the " +
+  "item is issued. After a physical count, compare_stock_count lists every difference. " +
+  "stock_min_nr, stock_id and stock_place_id can still be changed with edit_item";
 
 export type HandlerFn = (
   client: BexioClient,
@@ -77,8 +79,14 @@ export const handlers: Record<string, HandlerFn> = {
 
   edit_item: async (client, args) => {
     const { item_id, item_data } = EditItemParamsSchema.parse(args);
-    if ("stock_nr" in item_data) throw McpError.validation(STOCK_NR_NOT_EDITABLE);
-    return client.editItem(item_id, item_data);
+    try {
+      return await client.editItem(item_id, item_data);
+    } catch (error) {
+      if ("stock_nr" in item_data && error instanceof McpError && error.statusCode === 422 && /stock_nr/.test(error.message)) {
+        throw McpError.validation(STOCK_NR_NOT_EDITABLE, { bexio: error.message });
+      }
+      throw error;
+    }
   },
 
   get_stock_overview: async (client, args) => {
@@ -138,7 +146,10 @@ export const handlers: Record<string, HandlerFn> = {
         : {
             ...base,
             status: "increase",
-            note: `Book ${difference} in, in bexio (item, stock correction). bexio's API cannot raise stock.`,
+            note:
+              item.stock_nr === 0
+                ? `Stock is 0 in bexio. If the item has never had stock movements, edit_item with stock_nr ${c.counted} sets it once (opening stock); otherwise book ${difference} in, in bexio (item, stock correction).`
+                : `Book ${difference} in, in bexio (item, stock correction). bexio's API cannot raise stock.`,
           };
     });
     const diffs = rows.filter((r) => r.status === "decrease" || r.status === "increase") as Array<{ difference_value: number }>;
@@ -158,7 +169,7 @@ export const handlers: Record<string, HandlerFn> = {
             )
         ).length,
       },
-      note: "Read only: nothing was changed in bexio. bexio's API cannot set stock quantities after an item is created; book the differences in bexio.",
+      note: "Read only: nothing was changed in bexio. bexio's API cannot correct stock once an item has stock or stock movements; book the differences in bexio.",
     };
   },
 

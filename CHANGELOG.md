@@ -13,14 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `compare_stock_count`: compares a physical count (by item id or item number) with
   bexio's stock and returns the differences, their value and what to book. Read only.
 - `create_item` documents the stock fields: `is_stock`, `stock_nr` (opening stock),
-  `stock_min_nr`, `stock_id`, `stock_place_id`.
+  `stock_min_nr`, `stock_id`, `stock_place_id`. `compare_stock_count` points out when an
+  item at 0 can still get its opening stock with `edit_item`.
 
 ### Fixed
 - `edit_item` with `stock_nr` passed on bexio's "Widget schema does not include the
-  following field(s): stock_nr" (422). bexio's API sets stock only when an item is created,
-  with or without bookings (verified live; bexio's documentation says otherwise), and has
-  no stock correction endpoint. The tool now explains this and points to
-  `compare_stock_count`; `stock_min_nr`, `stock_id` and `stock_place_id` stay editable.
+  following field(s): stock_nr" (422) without explanation. bexio sets `stock_nr` (the
+  opening stock) only once: when the item is created, or with one later edit while the
+  item's stock is still 0 and has no stock movements (verified live; confirmed by bexio
+  support, whose documentation does not describe the condition fully).
+  There is no stock correction endpoint. `edit_item` still passes `stock_nr` on, and turns
+  bexio's 422 into that explanation with a pointer to `compare_stock_count`.
 
 ## [3.1.0] - 2026-12-03
 

@@ -24,8 +24,8 @@ export const ItemCreateSchema = z
     tax_id: z.number().int().positive().optional(),
     account_id: z.number().int().positive().optional(),
     expense_account_id: z.number().int().positive().optional(),
-    // Stock (needs the stock_edit scope). stock_nr is the opening stock: bexio accepts
-    // it only when the item is created (verified live: a later edit returns 422).
+    // Stock (needs the stock_edit scope). stock_nr is the opening stock: bexio sets it at
+    // creation or with one later edit while the stock is 0 and has no movements.
     is_stock: z.boolean().optional(),
     stock_nr: z.number().min(0).optional(),
     stock_min_nr: z.number().min(0).optional(),
